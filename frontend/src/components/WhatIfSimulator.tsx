@@ -4,6 +4,7 @@ import { RotateCcw, Sliders } from 'lucide-react';
 import { api } from '../api/client';
 import type { ScenarioConfig, WhatIfResponse } from '../types/models';
 import { fmtCurrency, fmtNum, fmtPct, riskBadgeClass, utilColor } from './FormatUtils';
+import { NumericInput } from './NumericInput';
 
 interface Props {
   scenario: ScenarioConfig;
@@ -142,24 +143,20 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
             <div className="whatif-hyp-grid">
               <div>
                 <label className="field-label">Hypothetical Accounts</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="12"
-                  className="input mono"
+                <NumericInput
+                  min={0}
+                  max={12}
+                  integer
                   value={hypCount}
-                  onChange={(e) => setHypCount(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={setHypCount}
                 />
               </div>
               <div>
                 <label className="field-label">Monthly Budget ({scenario.currency})</label>
-                <input
-                  type="number"
-                  min="5000"
-                  step="2500"
-                  className="input mono"
+                <NumericInput
+                  min={1000}
                   value={hypBudget}
-                  onChange={(e) => setHypBudget(Math.max(1000, Number(e.target.value) || 25000))}
+                  onChange={setHypBudget}
                 />
               </div>
               <div>

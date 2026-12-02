@@ -7,6 +7,7 @@ import type {
   RolePoolConfig,
   ScenarioConfig,
 } from '../types/models';
+import { NumericInput } from './NumericInput';
 
 interface Props {
   scenario: ScenarioConfig;
@@ -157,95 +158,75 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 <div className="pool-form-grid">
                   <div>
                     <label className="field-label">Headcount (FTE)</label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0.5"
-                      className="input mono"
+                    <NumericInput
+                      min={0.5}
                       value={pool.fte_count}
-                      onChange={(e) => updatePool(roleKey, { fte_count: Math.max(0.5, Number(e.target.value) || 0.5) })}
+                      onChange={(val) => updatePool(roleKey, { fte_count: val })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Nominal h / mo</label>
-                    <input
-                      type="number"
-                      step="2.5"
-                      min="80"
-                      max="220"
-                      className="input mono"
+                    <NumericInput
+                      min={40}
+                      max={260}
                       value={pool.nominal_hours_per_month}
-                      onChange={(e) => updatePool(roleKey, { nominal_hours_per_month: Number(e.target.value) || 160 })}
+                      onChange={(val) => updatePool(roleKey, { nominal_hours_per_month: val })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Bill Rate ({scenario.currency}/h)</label>
-                    <input
-                      type="number"
-                      step="2"
-                      min="10"
-                      className="input mono"
+                    <NumericInput
+                      min={1}
                       value={pool.bill_rate}
-                      onChange={(e) => updatePool(roleKey, { bill_rate: Number(e.target.value) || 100 })}
+                      onChange={(val) => updatePool(roleKey, { bill_rate: val })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Cost Rate ({scenario.currency}/h)</label>
-                    <input
-                      type="number"
-                      step="2"
-                      min="10"
-                      className="input mono"
+                    <NumericInput
+                      min={1}
                       value={pool.cost_rate}
-                      onChange={(e) => updatePool(roleKey, { cost_rate: Number(e.target.value) || 60 })}
+                      onChange={(val) => updatePool(roleKey, { cost_rate: val })}
                     />
                   </div>
                   <div>
                     <label className="field-label">PTO / Holiday %</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="35"
-                      className="input mono"
+                    <NumericInput
+                      min={0}
+                      max={40}
+                      integer
                       value={Math.round(pool.pto_holiday_pct * 100)}
-                      onChange={(e) => updatePool(roleKey, { pto_holiday_pct: Math.min(0.4, Math.max(0, Number(e.target.value) / 100)) })}
+                      onChange={(val) => updatePool(roleKey, { pto_holiday_pct: val / 100 })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Internal Admin %</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="35"
-                      className="input mono"
+                    <NumericInput
+                      min={0}
+                      max={40}
+                      integer
                       value={Math.round(pool.internal_admin_pct * 100)}
-                      onChange={(e) => updatePool(roleKey, { internal_admin_pct: Math.min(0.4, Math.max(0, Number(e.target.value) / 100)) })}
+                      onChange={(val) => updatePool(roleKey, { internal_admin_pct: val / 100 })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Target Util %</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="50"
-                      max="96"
-                      className="input mono"
+                    <NumericInput
+                      min={40}
+                      max={98}
+                      integer
                       value={Math.round(pool.target_utilization * 100)}
-                      onChange={(e) => updatePool(roleKey, { target_utilization: Math.min(0.98, Math.max(0.4, Number(e.target.value) / 100)) })}
+                      onChange={(val) => updatePool(roleKey, { target_utilization: val / 100 })}
                     />
                   </div>
                   <div>
                     <label className="field-label">Max Cap Util %</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="60"
-                      max="115"
-                      className="input mono"
+                    <NumericInput
+                      min={50}
+                      max={120}
+                      integer
                       value={Math.round(pool.max_utilization * 100)}
-                      onChange={(e) => updatePool(roleKey, { max_utilization: Math.min(1.2, Math.max(0.5, Number(e.target.value) / 100)) })}
+                      onChange={(val) => updatePool(roleKey, { max_utilization: val / 100 })}
                     />
                   </div>
                 </div>
@@ -350,16 +331,11 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                         </select>
                       </td>
                       <td style={{ minWidth: 112 }}>
-                        <input
-                          type="number"
-                          min="1"
-                          step={c.budget_type === 'monetary' ? 1000 : 10}
-                          className="input mono"
+                        <NumericInput
+                          min={1}
                           style={{ textAlign: 'right' }}
                           value={c.monthly_budget}
-                          onChange={(e) =>
-                            updateCustomership(c.id, { monthly_budget: Math.max(1, Number(e.target.value) || 1) })
-                          }
+                          onChange={(val) => updateCustomership(c.id, { monthly_budget: val })}
                         />
                       </td>
                       <td>
@@ -392,24 +368,22 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           </button>
                         ) : (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <input
-                              type="number"
+                            <NumericInput
                               min={1}
                               max={scenario.horizon_months}
-                              className="input mono"
+                              integer
                               style={{ width: 48, padding: '0 5px' }}
                               value={c.start_month}
-                              onChange={(e) => updateCustomership(c.id, { start_month: Number(e.target.value) || 1 })}
+                              onChange={(val) => updateCustomership(c.id, { start_month: val })}
                             />
                             <span>–</span>
-                            <input
-                              type="number"
+                            <NumericInput
                               min={c.start_month}
                               max={scenario.horizon_months}
-                              className="input mono"
+                              integer
                               style={{ width: 48, padding: '0 5px' }}
                               value={c.end_month}
-                              onChange={(e) => updateCustomership(c.id, { end_month: Number(e.target.value) || c.start_month })}
+                              onChange={(val) => updateCustomership(c.id, { end_month: val })}
                             />
                           </div>
                         )}
@@ -565,15 +539,12 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   value={newSkillKey}
                                   onChange={(e) => setNewSkillKey(e.target.value)}
                                 />
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max="5"
-                                  step="0.5"
-                                  className="input mono"
+                                <NumericInput
+                                  min={1}
+                                  max={5}
                                   style={{ width: 68 }}
                                   value={newSkillWeight}
-                                  onChange={(e) => setNewSkillWeight(Math.min(5, Math.max(1, Number(e.target.value) || 4)))}
+                                  onChange={setNewSkillWeight}
                                 />
                                 <button
                                   className="btn btn-sm"

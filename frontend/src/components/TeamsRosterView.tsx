@@ -10,6 +10,7 @@ import type {
   TeamConfig,
 } from '../types/models';
 import { fmtNum, fmtPct, utilColor } from './FormatUtils';
+import { NumericInput } from './NumericInput';
 
 interface Props {
   scenario: ScenarioConfig;
@@ -256,19 +257,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                   </span>
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                     Target SR:
-                    <input
-                      type="number"
-                      min="10"
-                      max="85"
-                      step="5"
-                      className="input mono"
+                    <NumericInput
+                      min={5}
+                      max={90}
+                      integer
                       style={{ width: 58, height: 26, padding: '0 4px' }}
                       value={Math.round(team.target_senior_ratio * 100)}
-                      onChange={(e) =>
-                        updateTeam(team.id, {
-                          target_senior_ratio: Math.min(0.9, Math.max(0.05, Number(e.target.value) / 100)),
-                        })
-                      }
+                      onChange={(val) => updateTeam(team.id, { target_senior_ratio: val / 100 })}
                     />
                     %
                   </label>
@@ -514,26 +509,20 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                         </select>
                       </td>
                       <td style={{ width: 66 }}>
-                        <input
-                          type="number"
-                          min="0.2"
-                          max="1.0"
-                          step="0.1"
-                          className="input mono"
+                        <NumericInput
+                          min={0.2}
+                          max={1.0}
                           value={emp.fte}
-                          onChange={(e) => updateMember(emp.id, { fte: Math.min(1, Math.max(0.2, Number(e.target.value) || 1)) })}
+                          onChange={(val) => updateMember(emp.id, { fte: val })}
                         />
                       </td>
                       <td style={{ width: 68 }}>
-                        <input
-                          type="number"
-                          min="1"
-                          max="8"
-                          className="input mono"
+                        <NumericInput
+                          min={1}
+                          max={8}
+                          integer
                           value={emp.max_concurrent_accounts}
-                          onChange={(e) =>
-                            updateMember(emp.id, { max_concurrent_accounts: Math.max(1, Number(e.target.value) || 1) })
-                          }
+                          onChange={(val) => updateMember(emp.id, { max_concurrent_accounts: val })}
                         />
                       </td>
                       <td style={{ minWidth: 210 }}>
@@ -633,15 +622,12 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 value={newSkillName}
                                 onChange={(e) => setNewSkillName(e.target.value)}
                               />
-                              <input
-                                type="number"
-                                min="1"
-                                max="5"
-                                step="0.5"
-                                className="input mono"
+                              <NumericInput
+                                min={1}
+                                max={5}
                                 style={{ width: 68 }}
                                 value={newSkillScore}
-                                onChange={(e) => setNewSkillScore(Math.min(5, Math.max(1, Number(e.target.value) || 4)))}
+                                onChange={setNewSkillScore}
                               />
                               <button
                                 className="btn btn-primary btn-sm"
