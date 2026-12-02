@@ -26,7 +26,7 @@ An algorithmic workforce utilization and capacity modeling platform comparing si
 
 ### 4. Simplified Executive UI, CSV Import & Live-Formula Excel Export (`.xlsx`)
 - Clean **3-tab operational workspace** (*Capacity Plan*, *Accounts & Supply*, *Teams & Roster*) with an optional **Advanced OR** toggle revealing all 6 research models, Queueing/MC/DRO/Pareto charts, What-If simulator, and mathematical parameter drawer.
-- **People & Customerships CSV Import** (online & offline): import both **People (Roster)** — supporting **Wide Skill Matrix** columns (e.g. `name, role, team, fte, AWS, Azure, Kubernetes, ...` scored `1–5`) or compact `skill_weights` (`AWS:5;Kubernetes:4`) — and **Customerships** from comma (`,`) or European semicolon (`;`) CSVs, with one-click sample templates, automatic team creation, mandatory person name resolution, and optional FTE pool syncing.
+- **People & Customerships CSV Import** (online & offline): import both **People (Roster)** — supporting **Wide Skill Matrix** columns (e.g. `name, role, team, fte, AWS, Azure, Google Cloud, Kubernetes` scored `1–5`) or compact `skill_weights` (`AWS:5;Kubernetes:4`) — and **Customerships** (defaulting to `AWS`, `Azure`, `Google Cloud`, `Kubernetes`) from comma (`,`) or European semicolon (`;`) CSVs, with one-click sample templates, automatic team creation, mandatory person name resolution, and optional FTE pool syncing.
 - One-click **Export Excel (`.xlsx`)** downloads a formatted **5-sheet workbook with live Excel formulas** (*Executive Summary*, *Accounts & Demand*, *Monthly Capacity Plan*, *Teams & Skill Balance*, *Roster & Assignments*).
 
 ---

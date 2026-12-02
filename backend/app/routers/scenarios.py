@@ -350,7 +350,7 @@ def _resolve_or_create_team(scen: ScenarioConfig, raw_team: str) -> str | None:
         description="Imported from CSV",
         color=TEAM_PALETTE[len(scen.teams) % len(TEAM_PALETTE)],
         target_senior_ratio=0.35,
-        target_skill_weights={"AWS": 4.5, "Kubernetes": 4.0, "Terraform / IaC": 4.0},
+        target_skill_weights={"AWS": 4.0, "Azure": 4.0, "Google Cloud": 3.5, "Kubernetes": 4.0},
     )
     scen.teams.append(new_team)
     return new_team.id
@@ -529,6 +529,12 @@ async def import_customerships_csv(
         mand_raw = row.get("mandatory_member_ids") or row.get("mandatory_people") or row.get("mandatory") or ""
         mand_ids = _resolve_mandatory_members(scen, mand_raw)
         skills_raw = row.get("required_skill_weights") or row.get("skills") or ""
+        parsed_skills = _parse_skill_weights(skills_raw) or {
+            "AWS": 3.0,
+            "Azure": 3.0,
+            "Google Cloud": 3.0,
+            "Kubernetes": 3.0,
+        }
 
         imported.append(
             Customership(
@@ -550,7 +556,7 @@ async def import_customerships_csv(
                 ramp_months=max(0, min(6, int(round(_parse_float(row.get("ramp_months") or "0", 0.0))))),
                 priority=max(0.1, min(5.0, _parse_float(row.get("priority") or "2.5", 2.5))),
                 preferred_team_id=pref_team_id,
-                required_skill_weights=_parse_skill_weights(skills_raw),
+                required_skill_weights=parsed_skills,
                 mandatory_member_ids=mand_ids,
                 active=(row.get("active") or "true").lower() not in ("false", "0", "no"),
             )

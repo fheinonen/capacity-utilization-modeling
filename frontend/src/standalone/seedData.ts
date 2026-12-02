@@ -92,165 +92,1602 @@ export function presetParameters(preset: AlgorithmPreset): ModelParameters {
 
 export function getSeedScenarios(): ScenarioConfig[] {
   const now = new Date().toISOString();
-  return [
-    {
-      id: 'scen-nordic-consultancy',
-      name: 'Nordic Cloud Consultancy',
-      description:
-        '9 cloud retainer & migration customerships (EUR + hours budgets) across 3 AWS, Kubernetes, and Azure/FinOps squads with Q2 PCI-DSS cloud surge.',
-      currency: 'EUR',
-      horizon_months: 6,
-      calculation_mode: 'demand_driven',
-      workforce: {
-        senior: {
-          fte_count: 5.0,
-          monthly_fte_overrides: {},
-          nominal_hours_per_month: 160,
-          pto_holiday_pct: 0.12,
-          internal_admin_pct: 0.1,
-          target_utilization: 0.78,
-          max_utilization: 0.92,
-          bill_rate: 158,
-          cost_rate: 88,
-        },
-        regular: {
-          fte_count: 9.0,
-          monthly_fte_overrides: {},
-          nominal_hours_per_month: 160,
-          pto_holiday_pct: 0.12,
-          internal_admin_pct: 0.07,
-          target_utilization: 0.82,
-          max_utilization: 0.95,
-          bill_rate: 112,
-          cost_rate: 58,
-        },
+  const raw: ScenarioConfig[] = [
+  {
+    "id": "scen-nordic-consultancy",
+    "name": "Nordic Cloud Consultancy",
+    "description": "9 cloud retainer & migration customerships (EUR + hours budgets) across 3 AWS, Kubernetes/GCP, and Azure squads with Q2 PCI-DSS cloud surge.",
+    "currency": "EUR",
+    "horizon_months": 6,
+    "calculation_mode": "demand_driven",
+    "workforce": {
+      "senior": {
+        "fte_count": 5.0,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 160.0,
+        "pto_holiday_pct": 0.12,
+        "internal_admin_pct": 0.1,
+        "target_utilization": 0.78,
+        "max_utilization": 0.92,
+        "bill_rate": 158.0,
+        "cost_rate": 88.0
       },
-      teams: [
-        {
-          id: 'team-cloud',
-          name: 'AWS & Landing Zone Squad',
-          description: 'Multi-account AWS landing zones, cloud networking, and Zero-Trust security',
-          color: '#0F6E6E',
-          target_senior_ratio: 0.4,
-          target_skill_weights: { AWS: 5, 'Terraform / IaC': 4.5, 'Cloud Security': 4.5, Networking: 4 },
-        },
-        {
-          id: 'team-k8s',
-          name: 'Kubernetes & Platform Squad',
-          description: 'EKS/AKS cluster operations, service mesh, CI/CD, and cloud observability',
-          color: '#2E5A88',
-          target_senior_ratio: 0.38,
-          target_skill_weights: { Kubernetes: 5, Observability: 4.5, 'CI/CD': 4, AWS: 4 },
-        },
-        {
-          id: 'team-azure',
-          name: 'Azure & FinOps Cloud Squad',
-          description: 'Azure landing zones, cloud migration waves, governance, and FinOps cost optimization',
-          color: '#B86B1A',
-          target_senior_ratio: 0.32,
-          target_skill_weights: { Azure: 5, FinOps: 4.5, 'Terraform / IaC': 4, 'Cloud Security': 4 },
-        },
-      ],
-      roster: [
-        { id: 'emp-mikko', name: 'Mikko Korhonen', role: 'senior', team_id: 'team-cloud', fte: 1.0, max_concurrent_accounts: 3, skills: ['AWS', 'Terraform / IaC', 'Cloud Security', 'Networking'], skill_weights: { AWS: 5, 'Terraform / IaC': 5, 'Cloud Security': 4.5, Networking: 4.5 }, active: true },
-        { id: 'emp-anna', name: 'Anna Lindqvist', role: 'senior', team_id: 'team-cloud', fte: 1.0, max_concurrent_accounts: 3, skills: ['Cloud Security', 'AWS', 'Networking', 'Terraform / IaC'], skill_weights: { 'Cloud Security': 5, AWS: 4.5, Networking: 4.5, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-sami', name: 'Sami Virtanen', role: 'senior', team_id: 'team-k8s', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Observability', 'CI/CD', 'AWS'], skill_weights: { Kubernetes: 5, Observability: 4.5, 'CI/CD': 4.5, AWS: 4 }, active: true },
-        { id: 'emp-elena', name: 'Elena Mäkinen', role: 'senior', team_id: 'team-k8s', fte: 0.8, max_concurrent_accounts: 2, skills: ['Kubernetes', 'Azure', 'Observability', 'Terraform / IaC'], skill_weights: { Kubernetes: 4.5, Azure: 4.5, Observability: 4, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-tuomas', name: 'Tuomas Heikkinen', role: 'senior', team_id: 'team-azure', fte: 1.0, max_concurrent_accounts: 3, skills: ['Azure', 'FinOps', 'Cloud Security', 'Terraform / IaC'], skill_weights: { Azure: 5, FinOps: 4.5, 'Cloud Security': 4.5, 'Terraform / IaC': 4.5 }, active: true },
-        { id: 'emp-laura', name: 'Laura Nieminen', role: 'regular', team_id: 'team-cloud', fte: 1.0, max_concurrent_accounts: 3, skills: ['AWS', 'Terraform / IaC', 'Networking', 'Cloud Security'], skill_weights: { AWS: 4, 'Terraform / IaC': 4.5, Networking: 3.5, 'Cloud Security': 3.5 }, active: true },
-        { id: 'emp-jesse', name: 'Jesse Laine', role: 'regular', team_id: 'team-cloud', fte: 1.0, max_concurrent_accounts: 3, skills: ['AWS', 'Cloud Security', 'Networking', 'CI/CD'], skill_weights: { AWS: 4, 'Cloud Security': 4, Networking: 4, 'CI/CD': 3.5 }, active: true },
-        { id: 'emp-noora', name: 'Noora Koskinen', role: 'regular', team_id: 'team-cloud', fte: 1.0, max_concurrent_accounts: 2, skills: ['AWS', 'Terraform / IaC', 'Observability'], skill_weights: { AWS: 4, 'Terraform / IaC': 4, Observability: 3.5 }, active: true },
-        { id: 'emp-otso', name: 'Otso Järvinen', role: 'regular', team_id: 'team-k8s', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'CI/CD', 'Observability', 'AWS'], skill_weights: { Kubernetes: 4.5, 'CI/CD': 4.5, Observability: 4, AWS: 3.5 }, active: true },
-        { id: 'emp-sofia', name: 'Sofia Hämäläinen', role: 'regular', team_id: 'team-k8s', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Observability', 'CI/CD', 'Terraform / IaC'], skill_weights: { Kubernetes: 4, Observability: 4.5, 'CI/CD': 4, 'Terraform / IaC': 3.5 }, active: true },
-        { id: 'emp-kalle', name: 'Kalle Lehtonen', role: 'regular', team_id: 'team-k8s', fte: 0.8, max_concurrent_accounts: 2, skills: ['Kubernetes', 'Azure', 'CI/CD', 'Observability'], skill_weights: { Kubernetes: 4, Azure: 4, 'CI/CD': 4, Observability: 3.5 }, active: true },
-        { id: 'emp-veera', name: 'Veera Salonen', role: 'regular', team_id: 'team-azure', fte: 1.0, max_concurrent_accounts: 3, skills: ['Azure', 'FinOps', 'Terraform / IaC'], skill_weights: { Azure: 4.5, FinOps: 4.5, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-markus', name: 'Markus Rantanen', role: 'regular', team_id: 'team-azure', fte: 1.0, max_concurrent_accounts: 3, skills: ['Azure', 'Terraform / IaC', 'Cloud Security', 'Networking'], skill_weights: { Azure: 4, 'Terraform / IaC': 4, 'Cloud Security': 3.5, Networking: 3.5 }, active: true },
-        { id: 'emp-iida', name: 'Iida Hakala', role: 'regular', team_id: 'team-azure', fte: 1.0, max_concurrent_accounts: 3, skills: ['Azure', 'FinOps', 'Observability', 'CI/CD'], skill_weights: { Azure: 4, FinOps: 4, Observability: 4, 'CI/CD': 3.5 }, active: true },
-      ],
-      customerships: [
-        { id: 'cust-nordbank', name: 'NordBank AWS Landing Zone', segment: 'Cloud Financial Services', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 48000, senior_bill_rate: 168, regular_bill_rate: 118, complexity_tier: 5, complexity_factors: { technical_difficulty: 4.8, scope_uncertainty: 4.1, stakeholder_overhead: 4.5, sla_criticality: 5.0 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 4.5, preferred_team_id: 'team-cloud', required_skills: ['AWS', 'Cloud Security', 'Terraform / IaC'], required_skill_weights: { AWS: 5, 'Cloud Security': 5, 'Terraform / IaC': 4.5 }, mandatory_member_ids: ['emp-mikko', 'emp-anna'], active: true },
-        { id: 'cust-balticgrid', name: 'BalticGrid Multi-Region EKS', segment: 'Cloud Energy & Utilities', budget_type: 'monetary', contract_type: 'fixed_fee', monthly_budget: 39000, complexity_tier: 4, complexity_factors: { technical_difficulty: 4.4, scope_uncertainty: 4.3, stakeholder_overhead: 3.6, sla_criticality: 4.2 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 4.0, preferred_team_id: 'team-k8s', required_skills: ['Kubernetes', 'Observability', 'AWS'], required_skill_weights: { Kubernetes: 5, Observability: 4.5, AWS: 4 }, mandatory_member_ids: ['emp-sami'], active: true },
-        { id: 'cust-koneflow', name: 'KoneFlow Azure AKS Platform', segment: 'Industrial Cloud', budget_type: 'hours', contract_type: 'tm_cap', monthly_budget: 260, complexity_tier: 4, complexity_factors: { technical_difficulty: 4.2, scope_uncertainty: 3.8, stakeholder_overhead: 3.5, sla_criticality: 4.0 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 3.5, preferred_team_id: 'team-k8s', required_skills: ['Kubernetes', 'Azure', 'CI/CD'], required_skill_weights: { Kubernetes: 5, Azure: 4, 'CI/CD': 4 }, mandatory_member_ids: ['emp-elena'], active: true },
-        { id: 'cust-helhealth', name: 'HelHealth Zero-Trust Azure Cloud', segment: 'Healthcare Cloud', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 34000, complexity_tier: 3, complexity_factors: { technical_difficulty: 3.1, scope_uncertainty: 3.2, stakeholder_overhead: 3.8, sla_criticality: 4.1 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 3.2, preferred_team_id: 'team-azure', required_skills: ['Azure', 'Cloud Security', 'Terraform / IaC'], required_skill_weights: { Azure: 5, 'Cloud Security': 4.5, 'Terraform / IaC': 4 }, mandatory_member_ids: ['emp-tuomas'], active: true },
-        { id: 'cust-arcticlog', name: 'ArcticLog Hybrid Cloud Networking', segment: 'Cloud Logistics', budget_type: 'monetary', contract_type: 'tm_cap', monthly_budget: 28500, complexity_tier: 3, complexity_factors: { technical_difficulty: 3.2, scope_uncertainty: 3.4, stakeholder_overhead: 2.8, sla_criticality: 3.0 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 2.5, preferred_team_id: 'team-cloud', required_skills: ['AWS', 'Networking', 'Terraform / IaC'], required_skill_weights: { AWS: 4, Networking: 5, 'Terraform / IaC': 4 }, mandatory_member_ids: [], active: true },
-        { id: 'cust-nordicretail', name: 'NordicRetail Cloud FinOps Wave', segment: 'Retail Cloud', budget_type: 'monetary', contract_type: 'fixed_fee', monthly_budget: 31000, complexity_tier: 2, complexity_factors: { technical_difficulty: 2.3, scope_uncertainty: 2.5, stakeholder_overhead: 2.9, sla_criticality: 2.4 }, is_ongoing: false, start_month: 2, end_month: 6, ramp_months: 1, priority: 2.2, preferred_team_id: 'team-azure', required_skills: ['Azure', 'FinOps', 'Terraform / IaC'], required_skill_weights: { Azure: 4.5, FinOps: 5, 'Terraform / IaC': 3.5 }, mandatory_member_ids: ['emp-veera'], active: true },
-        { id: 'cust-forestgrid', name: 'ForestGrid Terraform IaC Governance', segment: 'CleanTech Cloud', budget_type: 'hours', contract_type: 'retainer', monthly_budget: 180, complexity_tier: 2, complexity_factors: { technical_difficulty: 2.2, scope_uncertainty: 2.0, stakeholder_overhead: 2.4, sla_criticality: 2.2 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 1.8, preferred_team_id: 'team-cloud', required_skills: ['Terraform / IaC', 'AWS', 'CI/CD'], required_skill_weights: { 'Terraform / IaC': 5, AWS: 4, 'CI/CD': 4 }, mandatory_member_ids: [], active: true },
-        { id: 'cust-metrocloud', name: 'MetroCloud Managed Observability', segment: 'Public Sector Cloud', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 16500, complexity_tier: 1, complexity_factors: { technical_difficulty: 1.4, scope_uncertainty: 1.5, stakeholder_overhead: 2.2, sla_criticality: 2.0 }, is_ongoing: true, start_month: 1, end_month: 6, ramp_months: 0, priority: 1.5, preferred_team_id: 'team-k8s', required_skills: ['Observability', 'Kubernetes'], required_skill_weights: { Observability: 4.5, Kubernetes: 3.5 }, mandatory_member_ids: [], active: true },
-        { id: 'cust-fintech-launch', name: 'VeloPay PCI-DSS Cloud Launch (Q2)', segment: 'FinTech Cloud', budget_type: 'monetary', contract_type: 'fixed_fee', monthly_budget: 42000, senior_bill_rate: 172, regular_bill_rate: 122, complexity_tier: 5, complexity_factors: { technical_difficulty: 4.7, scope_uncertainty: 4.6, stakeholder_overhead: 4.0, sla_criticality: 4.9 }, is_ongoing: false, start_month: 3, end_month: 6, ramp_months: 1, priority: 4.2, preferred_team_id: 'team-cloud', required_skills: ['AWS', 'Cloud Security', 'Networking'], required_skill_weights: { AWS: 5, 'Cloud Security': 5, Networking: 4.5 }, mandatory_member_ids: ['emp-mikko'], active: true },
-      ],
-      parameters: presetParameters('balanced'),
-      created_at: now,
-      updated_at: now,
+      "regular": {
+        "fte_count": 9.0,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 160.0,
+        "pto_holiday_pct": 0.12,
+        "internal_admin_pct": 0.07,
+        "target_utilization": 0.82,
+        "max_utilization": 0.95,
+        "bill_rate": 112.0,
+        "cost_rate": 58.0
+      }
     },
-    {
-      id: 'scen-managed-platforms',
-      name: 'Enterprise Cloud SRE & Managed Platforms (12m)',
-      description: '12-month managed cloud SRE portfolio demonstrating Kingman congestion risk when SLA-critical cloud retainers cluster.',
-      currency: 'EUR',
-      horizon_months: 12,
-      calculation_mode: 'demand_driven',
-      workforce: {
-        senior: { fte_count: 3.5, monthly_fte_overrides: {}, nominal_hours_per_month: 157.5, pto_holiday_pct: 0.13, internal_admin_pct: 0.09, target_utilization: 0.75, max_utilization: 0.9, bill_rate: 162, cost_rate: 90 },
-        regular: { fte_count: 6.0, monthly_fte_overrides: {}, nominal_hours_per_month: 157.5, pto_holiday_pct: 0.13, internal_admin_pct: 0.07, target_utilization: 0.8, max_utilization: 0.92, bill_rate: 108, cost_rate: 56 },
+    "teams": [
+      {
+        "id": "team-cloud",
+        "name": "AWS & Multi-Cloud Squad",
+        "description": "AWS landing zones, cloud architecture, and hybrid multi-cloud delivery",
+        "color": "#0F6E6E",
+        "target_senior_ratio": 0.4,
+        "target_skill_weights": {
+          "AWS": 5.0,
+          "Azure": 3.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 4.0
+        }
       },
-      teams: [
-        { id: 'team-sre-alpha', name: 'Cloud SRE Tier-1 Mission Critical', description: '24/7 high-availability Kubernetes & multi-cloud security operations', color: '#0F6E6E', target_senior_ratio: 0.45, target_skill_weights: { Kubernetes: 5, 'Cloud Security': 5, Observability: 4.5 } },
-        { id: 'team-sre-beta', name: 'Cloud Landing Zone & Network Ops', description: 'Transit gateways, hybrid interconnects, Terraform guardrails, and DR', color: '#2E5A88', target_senior_ratio: 0.3, target_skill_weights: { Networking: 5, 'Terraform / IaC': 4.5, Observability: 4 } },
-      ],
-      roster: [
-        { id: 'emp-m1', name: 'Olli Kemppainen', role: 'senior', team_id: 'team-sre-alpha', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Cloud Security', 'Observability'], skill_weights: { Kubernetes: 5, 'Cloud Security': 4.5, Observability: 4.5 }, active: true },
-        { id: 'emp-m2', name: 'Katja Räsänen', role: 'senior', team_id: 'team-sre-alpha', fte: 1.0, max_concurrent_accounts: 3, skills: ['Cloud Security', 'Kubernetes', 'Terraform / IaC'], skill_weights: { 'Cloud Security': 5, Kubernetes: 4.5, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-m3', name: 'Jari Salmi', role: 'senior', team_id: 'team-sre-beta', fte: 1.0, max_concurrent_accounts: 3, skills: ['Networking', 'Terraform / IaC', 'Observability'], skill_weights: { Networking: 5, 'Terraform / IaC': 4.5, Observability: 4 }, active: true },
-        { id: 'emp-m4', name: 'Riikka Tuominen', role: 'regular', team_id: 'team-sre-alpha', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Observability', 'Cloud Security'], skill_weights: { Kubernetes: 4, Observability: 4, 'Cloud Security': 3.5 }, active: true },
-        { id: 'emp-m5', name: 'Antti Ahonen', role: 'regular', team_id: 'team-sre-alpha', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Cloud Security', 'Terraform / IaC'], skill_weights: { Kubernetes: 4, 'Cloud Security': 4, 'Terraform / IaC': 3.5 }, active: true },
-        { id: 'emp-m6', name: 'Emilia Laitinen', role: 'regular', team_id: 'team-sre-beta', fte: 1.0, max_concurrent_accounts: 4, skills: ['Networking', 'Terraform / IaC', 'Observability'], skill_weights: { Networking: 4.5, 'Terraform / IaC': 4, Observability: 4 }, active: true },
-        { id: 'emp-m7', name: 'Petri Jokinen', role: 'regular', team_id: 'team-sre-beta', fte: 1.0, max_concurrent_accounts: 4, skills: ['Networking', 'Observability', 'Cloud Security'], skill_weights: { Networking: 4, Observability: 4, 'Cloud Security': 3.5 }, active: true },
-        { id: 'emp-m8', name: 'Hanna Ojala', role: 'regular', team_id: 'team-sre-beta', fte: 1.0, max_concurrent_accounts: 3, skills: ['Observability', 'Terraform / IaC', 'Kubernetes'], skill_weights: { Observability: 4.5, 'Terraform / IaC': 4, Kubernetes: 3.5 }, active: true },
-      ],
-      customerships: [
-        { id: 'cust-mp-1', name: 'EuroRail Sovereign Cloud', segment: 'Critical Cloud Infra', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 42000, complexity_tier: 5, complexity_factors: { technical_difficulty: 5, scope_uncertainty: 5, stakeholder_overhead: 5, sla_criticality: 5 }, is_ongoing: true, start_month: 1, end_month: 12, ramp_months: 0, priority: 4.8, preferred_team_id: 'team-sre-alpha', required_skills: ['Kubernetes', 'Cloud Security', 'Observability'], required_skill_weights: { Kubernetes: 5, 'Cloud Security': 5, Observability: 4.5 }, mandatory_member_ids: ['emp-m1'], active: true },
-        { id: 'cust-mp-2', name: 'ScanInsure Multi-Cloud Security', segment: 'Regulated Cloud', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 34000, complexity_tier: 4, complexity_factors: { technical_difficulty: 4, scope_uncertainty: 4, stakeholder_overhead: 4, sla_criticality: 4 }, is_ongoing: true, start_month: 1, end_month: 12, ramp_months: 0, priority: 4.0, preferred_team_id: 'team-sre-alpha', required_skills: ['Cloud Security', 'Kubernetes'], required_skill_weights: { 'Cloud Security': 5, Kubernetes: 4 }, mandatory_member_ids: ['emp-m2'], active: true },
-        { id: 'cust-mp-3', name: 'PortHub Transit Gateway & IaC', segment: 'Cloud Networking', budget_type: 'hours', contract_type: 'retainer', monthly_budget: 240, complexity_tier: 3, complexity_factors: { technical_difficulty: 3, scope_uncertainty: 3, stakeholder_overhead: 3, sla_criticality: 3 }, is_ongoing: true, start_month: 1, end_month: 12, ramp_months: 0, priority: 3.0, preferred_team_id: 'team-sre-beta', required_skills: ['Networking', 'Terraform / IaC'], required_skill_weights: { Networking: 5, 'Terraform / IaC': 4 }, mandatory_member_ids: ['emp-m3'], active: true },
-        { id: 'cust-mp-4', name: 'MediCloud Active-Active DR', segment: 'Cloud Resilience', budget_type: 'monetary', contract_type: 'fixed_fee', monthly_budget: 26000, complexity_tier: 3, complexity_factors: { technical_difficulty: 3, scope_uncertainty: 3, stakeholder_overhead: 3, sla_criticality: 3 }, is_ongoing: false, start_month: 4, end_month: 10, ramp_months: 1, priority: 3.2, preferred_team_id: 'team-sre-beta', required_skills: ['Networking', 'Terraform / IaC', 'Observability'], required_skill_weights: { Networking: 4.5, 'Terraform / IaC': 4, Observability: 4 }, mandatory_member_ids: [], active: true },
-        { id: 'cust-mp-5', name: 'GreenPower Cloud Observability', segment: 'Cloud Monitoring', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 19000, complexity_tier: 2, complexity_factors: { technical_difficulty: 2, scope_uncertainty: 2, stakeholder_overhead: 2, sla_criticality: 2 }, is_ongoing: true, start_month: 1, end_month: 12, ramp_months: 0, priority: 2.0, preferred_team_id: 'team-sre-beta', required_skills: ['Observability', 'Terraform / IaC'], required_skill_weights: { Observability: 4.5, 'Terraform / IaC': 3.5 }, mandatory_member_ids: [], active: true },
-      ],
-      parameters: presetParameters('conservative'),
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'scen-cloud-migration',
-      name: 'Cloud Migration & Modernization Wave (3m)',
-      description: 'High-volatility Tier 4–5 datacenter exit & multi-cloud modernization engagements highlighting Senior bottlenecking and DRO buffers.',
-      currency: 'EUR',
-      horizon_months: 3,
-      calculation_mode: 'demand_driven',
-      workforce: {
-        senior: { fte_count: 3.0, monthly_fte_overrides: {}, nominal_hours_per_month: 160, pto_holiday_pct: 0.1, internal_admin_pct: 0.1, target_utilization: 0.78, max_utilization: 0.92, bill_rate: 185, cost_rate: 98 },
-        regular: { fte_count: 4.0, monthly_fte_overrides: {}, nominal_hours_per_month: 160, pto_holiday_pct: 0.1, internal_admin_pct: 0.07, target_utilization: 0.82, max_utilization: 0.95, bill_rate: 130, cost_rate: 64 },
+      {
+        "id": "team-k8s",
+        "name": "Kubernetes & GCP Squad",
+        "description": "EKS/AKS/GKE container platforms, service mesh, and Google Cloud workloads",
+        "color": "#2E5A88",
+        "target_senior_ratio": 0.38,
+        "target_skill_weights": {
+          "AWS": 3.5,
+          "Azure": 3.0,
+          "Google Cloud": 4.5,
+          "Kubernetes": 5.0
+        }
       },
-      teams: [
-        { id: 'team-mig-arch', name: 'Cloud Migration Architecture', description: 'GCP/AWS/Azure landing zones, regulated workloads, and datacenter exit', color: '#0F6E6E', target_senior_ratio: 0.5, target_skill_weights: { GCP: 5, AWS: 5, 'Cloud Security': 4.5 } },
-        { id: 'team-mig-devops', name: 'Cloud-Native Modernization', description: 'Containerization, serverless refactors, Terraform modules, and GitOps', color: '#B86B1A', target_senior_ratio: 0.35, target_skill_weights: { 'Terraform / IaC': 5, Kubernetes: 4.5, 'CI/CD': 4 } },
-      ],
-      roster: [
-        { id: 'emp-a1', name: 'Aino Kivelä', role: 'senior', team_id: 'team-mig-arch', fte: 1.0, max_concurrent_accounts: 3, skills: ['GCP', 'Cloud Security', 'AWS'], skill_weights: { GCP: 5, 'Cloud Security': 4.5, AWS: 4.5 }, active: true },
-        { id: 'emp-a2', name: 'Henri Nyman', role: 'senior', team_id: 'team-mig-arch', fte: 1.0, max_concurrent_accounts: 3, skills: ['AWS', 'Terraform / IaC', 'Cloud Security'], skill_weights: { AWS: 5, 'Terraform / IaC': 4.5, 'Cloud Security': 4.5 }, active: true },
-        { id: 'emp-a3', name: 'Sanna Peltonen', role: 'senior', team_id: 'team-mig-devops', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'Terraform / IaC', 'CI/CD'], skill_weights: { Kubernetes: 5, 'Terraform / IaC': 4.5, 'CI/CD': 4.5 }, active: true },
-        { id: 'emp-a4', name: 'Lukas Berg', role: 'regular', team_id: 'team-mig-arch', fte: 1.0, max_concurrent_accounts: 3, skills: ['GCP', 'AWS', 'Terraform / IaC'], skill_weights: { GCP: 4, AWS: 4, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-a5', name: 'Milla Rinne', role: 'regular', team_id: 'team-mig-devops', fte: 1.0, max_concurrent_accounts: 3, skills: ['Kubernetes', 'CI/CD', 'Terraform / IaC'], skill_weights: { Kubernetes: 4.5, 'CI/CD': 4.5, 'Terraform / IaC': 4 }, active: true },
-        { id: 'emp-a6', name: 'Eero Koskela', role: 'regular', team_id: 'team-mig-devops', fte: 1.0, max_concurrent_accounts: 3, skills: ['Terraform / IaC', 'AWS', 'CI/CD'], skill_weights: { 'Terraform / IaC': 4.5, AWS: 4, 'CI/CD': 4 }, active: true },
-      ],
-      customerships: [
-        { id: 'cust-cm-1', name: 'BioCloud Regulated GCP Landing Zone', segment: 'Life Sciences Cloud', budget_type: 'monetary', contract_type: 'retainer', monthly_budget: 54000, complexity_tier: 5, complexity_factors: { technical_difficulty: 5, scope_uncertainty: 5, stakeholder_overhead: 5, sla_criticality: 5 }, is_ongoing: true, start_month: 1, end_month: 3, ramp_months: 0, priority: 4.8, preferred_team_id: 'team-mig-arch', required_skills: ['GCP', 'Cloud Security', 'Terraform / IaC'], required_skill_weights: { GCP: 5, 'Cloud Security': 5, 'Terraform / IaC': 4 }, mandatory_member_ids: ['emp-a1'], active: true },
-        { id: 'cust-cm-2', name: 'LexNordic Kubernetes Modernization', segment: 'Cloud Modernization', budget_type: 'monetary', contract_type: 'fixed_fee', monthly_budget: 38000, complexity_tier: 4, complexity_factors: { technical_difficulty: 4, scope_uncertainty: 4, stakeholder_overhead: 4, sla_criticality: 4 }, is_ongoing: true, start_month: 1, end_month: 3, ramp_months: 0, priority: 4.0, preferred_team_id: 'team-mig-devops', required_skills: ['Kubernetes', 'CI/CD', 'Terraform / IaC'], required_skill_weights: { Kubernetes: 5, 'CI/CD': 4, 'Terraform / IaC': 4 }, mandatory_member_ids: ['emp-a3'], active: true },
-        { id: 'cust-cm-3', name: 'AutoInsure AWS Datacenter Exit', segment: 'Cloud Migration', budget_type: 'hours', contract_type: 'tm_cap', monthly_budget: 220, complexity_tier: 4, complexity_factors: { technical_difficulty: 4, scope_uncertainty: 4, stakeholder_overhead: 4, sla_criticality: 4 }, is_ongoing: true, start_month: 1, end_month: 3, ramp_months: 0, priority: 3.5, preferred_team_id: 'team-mig-arch', required_skills: ['AWS', 'Terraform / IaC', 'Cloud Security'], required_skill_weights: { AWS: 5, 'Terraform / IaC': 4.5, 'Cloud Security': 4 }, mandatory_member_ids: ['emp-a2'], active: true },
-      ],
-      parameters: presetParameters('balanced'),
-      created_at: now,
-      updated_at: now,
+      {
+        "id": "team-azure",
+        "name": "Azure Cloud Squad",
+        "description": "Enterprise Azure landing zones, migrations, and AKS operations",
+        "color": "#B86B1A",
+        "target_senior_ratio": 0.32,
+        "target_skill_weights": {
+          "AWS": 3.0,
+          "Azure": 5.0,
+          "Google Cloud": 2.5,
+          "Kubernetes": 4.0
+        }
+      }
+    ],
+    "customerships": [
+      {
+        "id": "cust-nordbank",
+        "name": "NordBank AWS Landing Zone",
+        "segment": "Cloud Financial Services",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 48000.0,
+        "senior_bill_rate": 168.0,
+        "regular_bill_rate": 118.0,
+        "complexity_tier": 5,
+        "complexity_factors": {
+          "technical_difficulty": 4.8,
+          "scope_uncertainty": 4.1,
+          "stakeholder_overhead": 4.5,
+          "sla_criticality": 5.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.5,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-cloud",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 5.0,
+          "Azure": 2.0,
+          "Google Cloud": 1.0,
+          "Kubernetes": 4.5
+        },
+        "mandatory_member_ids": [
+          "emp-mikko",
+          "emp-anna"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-balticgrid",
+        "name": "BalticGrid Multi-Region GKE",
+        "segment": "Cloud Energy & Utilities",
+        "budget_type": "monetary",
+        "contract_type": "fixed_fee",
+        "monthly_budget": 39000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 4,
+        "complexity_factors": {
+          "technical_difficulty": 4.4,
+          "scope_uncertainty": 4.3,
+          "stakeholder_overhead": 3.6,
+          "sla_criticality": 4.2
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.0,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-k8s",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 3.0,
+          "Azure": 2.0,
+          "Google Cloud": 5.0,
+          "Kubernetes": 5.0
+        },
+        "mandatory_member_ids": [
+          "emp-sami"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-koneflow",
+        "name": "KoneFlow Azure AKS Platform",
+        "segment": "Industrial Cloud",
+        "budget_type": "hours",
+        "contract_type": "tm_cap",
+        "monthly_budget": 260.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 4,
+        "complexity_factors": {
+          "technical_difficulty": 4.2,
+          "scope_uncertainty": 3.8,
+          "stakeholder_overhead": 3.5,
+          "sla_criticality": 4.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 3.5,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-k8s",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 2.0,
+          "Azure": 4.5,
+          "Google Cloud": 2.0,
+          "Kubernetes": 5.0
+        },
+        "mandatory_member_ids": [
+          "emp-elena"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-helhealth",
+        "name": "HelHealth Zero-Trust Azure Cloud",
+        "segment": "Healthcare Cloud",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 34000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 3,
+        "complexity_factors": {
+          "technical_difficulty": 3.1,
+          "scope_uncertainty": 3.2,
+          "stakeholder_overhead": 3.8,
+          "sla_criticality": 4.1
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 3.2,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-azure",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 1.5,
+          "Azure": 5.0,
+          "Google Cloud": 1.5,
+          "Kubernetes": 3.5
+        },
+        "mandatory_member_ids": [
+          "emp-tuomas"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-arcticlog",
+        "name": "ArcticLog Hybrid AWS Cloud",
+        "segment": "Cloud Logistics",
+        "budget_type": "monetary",
+        "contract_type": "tm_cap",
+        "monthly_budget": 28500.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 3,
+        "complexity_factors": {
+          "technical_difficulty": 3.2,
+          "scope_uncertainty": 3.4,
+          "stakeholder_overhead": 2.8,
+          "sla_criticality": 3.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 2.5,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-cloud",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 4.5,
+          "Azure": 2.5,
+          "Google Cloud": 2.0,
+          "Kubernetes": 3.5
+        },
+        "mandatory_member_ids": [],
+        "active": true
+      },
+      {
+        "id": "cust-nordicretail",
+        "name": "NordicRetail Azure Modernization",
+        "segment": "Retail Cloud",
+        "budget_type": "monetary",
+        "contract_type": "fixed_fee",
+        "monthly_budget": 31000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 2,
+        "complexity_factors": {
+          "technical_difficulty": 2.3,
+          "scope_uncertainty": 2.5,
+          "stakeholder_overhead": 2.9,
+          "sla_criticality": 2.4
+        },
+        "is_ongoing": false,
+        "start_month": 2,
+        "end_month": 6,
+        "ramp_months": 1,
+        "priority": 2.2,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-azure",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 1.5,
+          "Azure": 4.5,
+          "Google Cloud": 1.5,
+          "Kubernetes": 3.0
+        },
+        "mandatory_member_ids": [
+          "emp-veera"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-forestgrid",
+        "name": "ForestGrid Multi-Cloud Governance",
+        "segment": "CleanTech Cloud",
+        "budget_type": "hours",
+        "contract_type": "retainer",
+        "monthly_budget": 180.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 2,
+        "complexity_factors": {
+          "technical_difficulty": 2.2,
+          "scope_uncertainty": 2.0,
+          "stakeholder_overhead": 2.4,
+          "sla_criticality": 2.2
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 1.8,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-cloud",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 3.0
+        },
+        "mandatory_member_ids": [],
+        "active": true
+      },
+      {
+        "id": "cust-metrocloud",
+        "name": "MetroCloud Managed Kubernetes",
+        "segment": "Public Sector Cloud",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 16500.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 1,
+        "complexity_factors": {
+          "technical_difficulty": 1.4,
+          "scope_uncertainty": 1.5,
+          "stakeholder_overhead": 2.2,
+          "sla_criticality": 2.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 1.5,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-k8s",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 2.0,
+          "Azure": 2.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.5
+        },
+        "mandatory_member_ids": [],
+        "active": true
+      },
+      {
+        "id": "cust-fintech-launch",
+        "name": "VeloPay PCI-DSS AWS Launch (Q2)",
+        "segment": "FinTech Cloud",
+        "budget_type": "monetary",
+        "contract_type": "fixed_fee",
+        "monthly_budget": 42000.0,
+        "senior_bill_rate": 172.0,
+        "regular_bill_rate": 122.0,
+        "complexity_tier": 5,
+        "complexity_factors": {
+          "technical_difficulty": 4.7,
+          "scope_uncertainty": 4.6,
+          "stakeholder_overhead": 4.0,
+          "sla_criticality": 4.9
+        },
+        "is_ongoing": false,
+        "start_month": 3,
+        "end_month": 6,
+        "ramp_months": 1,
+        "priority": 4.2,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-cloud",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 5.0,
+          "Azure": 2.0,
+          "Google Cloud": 2.0,
+          "Kubernetes": 4.5
+        },
+        "mandatory_member_ids": [
+          "emp-mikko"
+        ],
+        "active": true
+      }
+    ],
+    "roster": [
+      {
+        "id": "emp-mikko",
+        "name": "Mikko Korhonen",
+        "role": "senior",
+        "team_id": "team-cloud",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 5.0,
+          "Azure": 3.5,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-anna",
+        "name": "Anna Lindqvist",
+        "role": "senior",
+        "team_id": "team-cloud",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 5.0,
+          "Azure": 3.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-sami",
+        "name": "Sami Virtanen",
+        "role": "senior",
+        "team_id": "team-k8s",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.0,
+          "Google Cloud": 5.0,
+          "Kubernetes": 5.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-elena",
+        "name": "Elena M\u00e4kinen",
+        "role": "senior",
+        "team_id": "team-k8s",
+        "fte": 0.8,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.5,
+          "Google Cloud": 4.0,
+          "Kubernetes": 5.0
+        },
+        "max_concurrent_accounts": 2,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-tuomas",
+        "name": "Tuomas Heikkinen",
+        "role": "senior",
+        "team_id": "team-azure",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.0,
+          "Azure": 5.0,
+          "Google Cloud": 2.5,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-laura",
+        "name": "Laura Nieminen",
+        "role": "regular",
+        "team_id": "team-cloud",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.5,
+          "Azure": 2.5,
+          "Google Cloud": 3.0,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-jesse",
+        "name": "Jesse Laine",
+        "role": "regular",
+        "team_id": "team-cloud",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.0,
+          "Google Cloud": 2.5,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-noora",
+        "name": "Noora Koskinen",
+        "role": "regular",
+        "team_id": "team-cloud",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 2.5,
+          "Google Cloud": 3.5,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 2,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-otso",
+        "name": "Otso J\u00e4rvinen",
+        "role": "regular",
+        "team_id": "team-k8s",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 2.5,
+          "Google Cloud": 4.5,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-sofia",
+        "name": "Sofia H\u00e4m\u00e4l\u00e4inen",
+        "role": "regular",
+        "team_id": "team-k8s",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.0,
+          "Azure": 3.0,
+          "Google Cloud": 4.0,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-kalle",
+        "name": "Kalle Lehtonen",
+        "role": "regular",
+        "team_id": "team-k8s",
+        "fte": 0.8,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.0,
+          "Azure": 4.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 2,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-veera",
+        "name": "Veera Salonen",
+        "role": "regular",
+        "team_id": "team-azure",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 2.5,
+          "Azure": 4.5,
+          "Google Cloud": 2.0,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-markus",
+        "name": "Markus Rantanen",
+        "role": "regular",
+        "team_id": "team-azure",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.0,
+          "Azure": 4.5,
+          "Google Cloud": 2.5,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-iida",
+        "name": "Iida Hakala",
+        "role": "regular",
+        "team_id": "team-azure",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 2.5,
+          "Azure": 4.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      }
+    ],
+    "parameters": {
+      "preset": "balanced",
+      "base_senior_share_tier1": 0.12,
+      "max_senior_share_tier5": 0.68,
+      "senior_complexity_exponent": 1.35,
+      "regular_complexity_drag": 0.28,
+      "mentoring_overhead_factor": 0.22,
+      "context_switch_penalty": 0.075,
+      "arrival_cv_squared": 0.85,
+      "base_service_cv_squared": 0.5,
+      "sla_wait_threshold_ratio": 0.35,
+      "rework_amplification": 0.14,
+      "mc_trials": 2000,
+      "mc_portfolio_correlation": 0.3,
+      "mc_base_volatility": 0.08,
+      "mc_complexity_volatility": 0.24,
+      "chance_constraint_confidence": 0.9,
+      "random_seed": 42,
+      "dro_wasserstein_radius": 0.12,
+      "dro_covariance_inflation": 1.2,
+      "dro_shortfall_penalty_mult": 2.2,
+      "contractor_rate_multiplier": 1.45,
+      "unserved_penalty_multiplier": 1.8,
+      "senior_flex_band": 0.12,
+      "pareto_grid_points": 28
     },
-  ];
+    "created_at": null,
+    "updated_at": null
+  },
+  {
+    "id": "scen-managed-platforms",
+    "name": "Enterprise Cloud SRE & Managed Platforms (12m)",
+    "description": "12-month managed cloud SRE portfolio demonstrating Kingman congestion risk when SLA-critical cloud retainers cluster.",
+    "currency": "EUR",
+    "horizon_months": 12,
+    "calculation_mode": "demand_driven",
+    "workforce": {
+      "senior": {
+        "fte_count": 3.5,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 157.5,
+        "pto_holiday_pct": 0.13,
+        "internal_admin_pct": 0.09,
+        "target_utilization": 0.75,
+        "max_utilization": 0.9,
+        "bill_rate": 162.0,
+        "cost_rate": 90.0
+      },
+      "regular": {
+        "fte_count": 6.0,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 157.5,
+        "pto_holiday_pct": 0.13,
+        "internal_admin_pct": 0.07,
+        "target_utilization": 0.8,
+        "max_utilization": 0.92,
+        "bill_rate": 108.0,
+        "cost_rate": 56.0
+      }
+    },
+    "teams": [
+      {
+        "id": "team-sre-alpha",
+        "name": "Cloud SRE Tier-1 Mission Critical",
+        "description": "24/7 high-availability Kubernetes & multi-cloud operations",
+        "color": "#0F6E6E",
+        "target_senior_ratio": 0.45,
+        "target_skill_weights": {
+          "AWS": 4.5,
+          "Azure": 4.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 5.0
+        }
+      },
+      {
+        "id": "team-sre-beta",
+        "name": "Multi-Cloud Landing Zone Ops",
+        "description": "Enterprise AWS, Azure, and Google Cloud landing zones & DR",
+        "color": "#2E5A88",
+        "target_senior_ratio": 0.3,
+        "target_skill_weights": {
+          "AWS": 4.0,
+          "Azure": 4.5,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.0
+        }
+      }
+    ],
+    "customerships": [
+      {
+        "id": "cust-mp-1",
+        "name": "EuroRail Sovereign Cloud",
+        "segment": "Critical Cloud Infra",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 42000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 5,
+        "complexity_factors": {
+          "technical_difficulty": 5.0,
+          "scope_uncertainty": 5.0,
+          "stakeholder_overhead": 5.0,
+          "sla_criticality": 5.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.8,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-sre-alpha",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 4.5,
+          "Azure": 3.5,
+          "Google Cloud": 3.5,
+          "Kubernetes": 5.0
+        },
+        "mandatory_member_ids": [
+          "emp-m1"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-mp-2",
+        "name": "ScanInsure Multi-Cloud Security",
+        "segment": "Regulated Cloud",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 34000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 4,
+        "complexity_factors": {
+          "technical_difficulty": 4.0,
+          "scope_uncertainty": 4.0,
+          "stakeholder_overhead": 4.0,
+          "sla_criticality": 4.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.0,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-sre-alpha",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 5.0,
+          "Azure": 4.0,
+          "Google Cloud": 2.5,
+          "Kubernetes": 4.5
+        },
+        "mandatory_member_ids": [
+          "emp-m2"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-mp-3",
+        "name": "PortHub Azure Landing Zone",
+        "segment": "Cloud Networking",
+        "budget_type": "hours",
+        "contract_type": "retainer",
+        "monthly_budget": 240.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 3,
+        "complexity_factors": {
+          "technical_difficulty": 3.0,
+          "scope_uncertainty": 3.0,
+          "stakeholder_overhead": 3.0,
+          "sla_criticality": 3.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 3.0,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-sre-beta",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 2.5,
+          "Azure": 5.0,
+          "Google Cloud": 2.0,
+          "Kubernetes": 3.5
+        },
+        "mandatory_member_ids": [
+          "emp-m3"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-mp-4",
+        "name": "MediCloud Active-Active DR",
+        "segment": "Cloud Resilience",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 26000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 3,
+        "complexity_factors": {
+          "technical_difficulty": 3.0,
+          "scope_uncertainty": 3.0,
+          "stakeholder_overhead": 3.0,
+          "sla_criticality": 3.0
+        },
+        "is_ongoing": false,
+        "start_month": 4,
+        "end_month": 10,
+        "ramp_months": 1,
+        "priority": 3.2,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-sre-beta",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 4.0,
+          "Azure": 4.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 4.0
+        },
+        "mandatory_member_ids": [],
+        "active": true
+      },
+      {
+        "id": "cust-mp-5",
+        "name": "GreenPower Google Cloud Ops",
+        "segment": "Cloud Monitoring",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 19000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 2,
+        "complexity_factors": {
+          "technical_difficulty": 2.0,
+          "scope_uncertainty": 2.0,
+          "stakeholder_overhead": 2.0,
+          "sla_criticality": 2.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 2.0,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-sre-beta",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 2.0,
+          "Azure": 2.0,
+          "Google Cloud": 4.5,
+          "Kubernetes": 4.0
+        },
+        "mandatory_member_ids": [],
+        "active": true
+      }
+    ],
+    "roster": [
+      {
+        "id": "emp-m1",
+        "name": "Olli Kemppainen",
+        "role": "senior",
+        "team_id": "team-sre-alpha",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.5,
+          "Azure": 3.5,
+          "Google Cloud": 4.0,
+          "Kubernetes": 5.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m2",
+        "name": "Katja R\u00e4s\u00e4nen",
+        "role": "senior",
+        "team_id": "team-sre-alpha",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 5.0,
+          "Azure": 4.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m3",
+        "name": "Jari Salmi",
+        "role": "senior",
+        "team_id": "team-sre-beta",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 5.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m4",
+        "name": "Riikka Tuominen",
+        "role": "regular",
+        "team_id": "team-sre-alpha",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m5",
+        "name": "Antti Ahonen",
+        "role": "regular",
+        "team_id": "team-sre-alpha",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.5,
+          "Google Cloud": 3.0,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m6",
+        "name": "Emilia Laitinen",
+        "role": "regular",
+        "team_id": "team-sre-beta",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.5,
+          "Google Cloud": 3.0,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 4,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m7",
+        "name": "Petri Jokinen",
+        "role": "regular",
+        "team_id": "team-sre-beta",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 4,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-m8",
+        "name": "Hanna Ojala",
+        "role": "regular",
+        "team_id": "team-sre-beta",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.0,
+          "Google Cloud": 4.0,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      }
+    ],
+    "parameters": {
+      "preset": "conservative",
+      "base_senior_share_tier1": 0.18,
+      "max_senior_share_tier5": 0.75,
+      "senior_complexity_exponent": 1.2,
+      "regular_complexity_drag": 0.34,
+      "mentoring_overhead_factor": 0.28,
+      "context_switch_penalty": 0.095,
+      "arrival_cv_squared": 1.05,
+      "base_service_cv_squared": 0.65,
+      "sla_wait_threshold_ratio": 0.25,
+      "rework_amplification": 0.18,
+      "mc_trials": 2500,
+      "mc_portfolio_correlation": 0.4,
+      "mc_base_volatility": 0.1,
+      "mc_complexity_volatility": 0.3,
+      "chance_constraint_confidence": 0.95,
+      "random_seed": 42,
+      "dro_wasserstein_radius": 0.18,
+      "dro_covariance_inflation": 1.35,
+      "dro_shortfall_penalty_mult": 2.8,
+      "contractor_rate_multiplier": 1.55,
+      "unserved_penalty_multiplier": 2.2,
+      "senior_flex_band": 0.08,
+      "pareto_grid_points": 28
+    },
+    "created_at": null,
+    "updated_at": null
+  },
+  {
+    "id": "scen-cloud-migration",
+    "name": "Cloud Migration & Modernization Wave (3m)",
+    "description": "High-volatility Tier 4\u20135 datacenter exit & multi-cloud modernization engagements highlighting Senior bottlenecking and DRO buffers.",
+    "currency": "EUR",
+    "horizon_months": 3,
+    "calculation_mode": "demand_driven",
+    "workforce": {
+      "senior": {
+        "fte_count": 3.0,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 160.0,
+        "pto_holiday_pct": 0.1,
+        "internal_admin_pct": 0.1,
+        "target_utilization": 0.78,
+        "max_utilization": 0.92,
+        "bill_rate": 185.0,
+        "cost_rate": 98.0
+      },
+      "regular": {
+        "fte_count": 4.0,
+        "monthly_fte_overrides": {},
+        "nominal_hours_per_month": 160.0,
+        "pto_holiday_pct": 0.1,
+        "internal_admin_pct": 0.07,
+        "target_utilization": 0.82,
+        "max_utilization": 0.95,
+        "bill_rate": 130.0,
+        "cost_rate": 64.0
+      }
+    },
+    "teams": [
+      {
+        "id": "team-mig-arch",
+        "name": "Cloud Migration Architecture",
+        "description": "Google Cloud, AWS, and Azure landing zones and datacenter exits",
+        "color": "#0F6E6E",
+        "target_senior_ratio": 0.5,
+        "target_skill_weights": {
+          "AWS": 4.5,
+          "Azure": 4.0,
+          "Google Cloud": 5.0,
+          "Kubernetes": 4.0
+        }
+      },
+      {
+        "id": "team-mig-devops",
+        "name": "Cloud-Native Modernization",
+        "description": "Kubernetes containerization and multi-cloud app modernization",
+        "color": "#B86B1A",
+        "target_senior_ratio": 0.35,
+        "target_skill_weights": {
+          "AWS": 4.0,
+          "Azure": 4.0,
+          "Google Cloud": 4.0,
+          "Kubernetes": 5.0
+        }
+      }
+    ],
+    "customerships": [
+      {
+        "id": "cust-cm-1",
+        "name": "BioCloud Regulated GCP Landing Zone",
+        "segment": "Life Sciences Cloud",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 54000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 5,
+        "complexity_factors": {
+          "technical_difficulty": 5.0,
+          "scope_uncertainty": 5.0,
+          "stakeholder_overhead": 5.0,
+          "sla_criticality": 5.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.8,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-mig-arch",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 2.0,
+          "Azure": 2.0,
+          "Google Cloud": 5.0,
+          "Kubernetes": 4.5
+        },
+        "mandatory_member_ids": [
+          "emp-a1"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-cm-2",
+        "name": "LexNordic Kubernetes Modernization",
+        "segment": "Cloud Modernization",
+        "budget_type": "monetary",
+        "contract_type": "retainer",
+        "monthly_budget": 38000.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 4,
+        "complexity_factors": {
+          "technical_difficulty": 4.0,
+          "scope_uncertainty": 4.0,
+          "stakeholder_overhead": 4.0,
+          "sla_criticality": 4.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 4.0,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-mig-devops",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.0,
+          "Google Cloud": 3.0,
+          "Kubernetes": 5.0
+        },
+        "mandatory_member_ids": [
+          "emp-a3"
+        ],
+        "active": true
+      },
+      {
+        "id": "cust-cm-3",
+        "name": "AutoInsure AWS Datacenter Exit",
+        "segment": "Cloud Migration",
+        "budget_type": "hours",
+        "contract_type": "retainer",
+        "monthly_budget": 220.0,
+        "senior_bill_rate": null,
+        "regular_bill_rate": null,
+        "complexity_tier": 4,
+        "complexity_factors": {
+          "technical_difficulty": 4.0,
+          "scope_uncertainty": 4.0,
+          "stakeholder_overhead": 4.0,
+          "sla_criticality": 4.0
+        },
+        "is_ongoing": true,
+        "start_month": 1,
+        "end_month": 12,
+        "ramp_months": 0,
+        "priority": 3.5,
+        "min_senior_share_override": null,
+        "max_senior_share_override": null,
+        "preferred_team_id": "team-mig-arch",
+        "required_skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "required_skill_weights": {
+          "AWS": 5.0,
+          "Azure": 2.5,
+          "Google Cloud": 2.0,
+          "Kubernetes": 4.0
+        },
+        "mandatory_member_ids": [
+          "emp-a2"
+        ],
+        "active": true
+      }
+    ],
+    "roster": [
+      {
+        "id": "emp-a1",
+        "name": "Aino Kivel\u00e4",
+        "role": "senior",
+        "team_id": "team-mig-arch",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.5,
+          "Azure": 3.5,
+          "Google Cloud": 5.0,
+          "Kubernetes": 4.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-a2",
+        "name": "Henri Nyman",
+        "role": "senior",
+        "team_id": "team-mig-arch",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 5.0,
+          "Azure": 4.0,
+          "Google Cloud": 4.0,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-a3",
+        "name": "Sanna Peltonen",
+        "role": "senior",
+        "team_id": "team-mig-devops",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 4.0,
+          "Google Cloud": 4.0,
+          "Kubernetes": 5.0
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-a4",
+        "name": "Lukas Berg",
+        "role": "regular",
+        "team_id": "team-mig-arch",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.5,
+          "Google Cloud": 4.5,
+          "Kubernetes": 3.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-a5",
+        "name": "Milla Rinne",
+        "role": "regular",
+        "team_id": "team-mig-devops",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 3.5,
+          "Azure": 4.0,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      },
+      {
+        "id": "emp-a6",
+        "name": "Eero Koskela",
+        "role": "regular",
+        "team_id": "team-mig-devops",
+        "fte": 1.0,
+        "skills": [
+          "AWS",
+          "Azure",
+          "Google Cloud",
+          "Kubernetes"
+        ],
+        "skill_weights": {
+          "AWS": 4.0,
+          "Azure": 3.5,
+          "Google Cloud": 3.5,
+          "Kubernetes": 4.5
+        },
+        "max_concurrent_accounts": 3,
+        "pto_pct_override": null,
+        "active": true
+      }
+    ],
+    "parameters": {
+      "preset": "balanced",
+      "base_senior_share_tier1": 0.12,
+      "max_senior_share_tier5": 0.68,
+      "senior_complexity_exponent": 1.35,
+      "regular_complexity_drag": 0.28,
+      "mentoring_overhead_factor": 0.22,
+      "context_switch_penalty": 0.075,
+      "arrival_cv_squared": 0.85,
+      "base_service_cv_squared": 0.5,
+      "sla_wait_threshold_ratio": 0.35,
+      "rework_amplification": 0.14,
+      "mc_trials": 2000,
+      "mc_portfolio_correlation": 0.3,
+      "mc_base_volatility": 0.08,
+      "mc_complexity_volatility": 0.24,
+      "chance_constraint_confidence": 0.9,
+      "random_seed": 42,
+      "dro_wasserstein_radius": 0.12,
+      "dro_covariance_inflation": 1.2,
+      "dro_shortfall_penalty_mult": 2.2,
+      "contractor_rate_multiplier": 1.45,
+      "unserved_penalty_multiplier": 1.8,
+      "senior_flex_band": 0.12,
+      "pareto_grid_points": 28
+    },
+    "created_at": null,
+    "updated_at": null
+  }
+];
+  return raw.map((s) => ({ ...s, created_at: now, updated_at: now }));
 }
 
 export function getMethodologyDocs(): MethodologyDoc[] {

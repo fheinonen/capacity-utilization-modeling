@@ -129,7 +129,7 @@ function resolveOrCreateTeam(scen: ScenarioConfig, rawTeam: string): string | nu
     description: 'Imported from CSV',
     color: TEAM_PALETTE[scen.teams.length % TEAM_PALETTE.length],
     target_senior_ratio: 0.35,
-    target_skill_weights: { AWS: 4.5, Kubernetes: 4, 'Terraform / IaC': 4 },
+    target_skill_weights: { AWS: 4, Azure: 4, 'Google Cloud': 3.5, Kubernetes: 4 },
   };
   scen.teams.push(fresh);
   return fresh.id;
@@ -297,7 +297,10 @@ export const localApi = {
       const name = row.name || row.customership || row.customer || row.account || '';
       if (!name) continue;
       const tier = Math.max(1, Math.min(5, Math.round(parseNum(row.complexity_tier || row.complexity || '3', 3))));
-      const sw = parseSkillWeights(row.required_skill_weights || row.skills || '');
+      const parsedSw = parseSkillWeights(row.required_skill_weights || row.skills || '');
+      const sw = Object.keys(parsedSw).length
+        ? parsedSw
+        : { AWS: 3, Azure: 3, 'Google Cloud': 3, Kubernetes: 3 };
       const teamId = resolveOrCreateTeam(scen, row.preferred_team_id || row.preferred_team || row.team || '');
       const mand = resolveMandatoryMembers(scen, row.mandatory_member_ids || row.mandatory_people || row.mandatory || '');
       const bTypeRaw = (row.budget_type || 'monetary').toLowerCase();

@@ -14,18 +14,18 @@ interface Props {
 }
 
 const SAMPLE_PEOPLE_CSV = [
-  'name,role,team,fte,max_concurrent_accounts,AWS,Azure,Kubernetes,Terraform / IaC,Cloud Security,FinOps',
-  'Mikko Korhonen,senior,AWS & Landing Zone Squad,1.0,3,5,2,3,5,4.5,',
-  'Laura Nieminen,regular,AWS & Landing Zone Squad,1.0,3,4,2,,4.5,3.5,',
-  'Sami Virtanen,senior,Kubernetes & Platform Squad,1.0,3,4,3,5,4,3.5,',
-  'Veera Salonen,regular,Azure & FinOps Cloud Squad,0.8,2,,4.5,,4,,4.5',
+  'name,role,team,fte,max_concurrent_accounts,AWS,Azure,Google Cloud,Kubernetes',
+  'Mikko Korhonen,senior,AWS & Multi-Cloud Squad,1.0,3,5,3.5,3.5,4.5',
+  'Laura Nieminen,regular,AWS & Multi-Cloud Squad,1.0,3,4.5,2.5,3,3.5',
+  'Sami Virtanen,senior,Kubernetes & GCP Squad,1.0,3,4,3,5,5',
+  'Veera Salonen,regular,Azure Cloud Squad,0.8,2,2.5,4.5,2,3.5',
 ].join('\n');
 
 const SAMPLE_CUSTOMERSHIPS_CSV = [
   'name,budget_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month',
-  'NordBank AWS Landing Zone,monetary,48000,5,AWS & Landing Zone Squad,AWS:5;Cloud Security:5;Terraform / IaC:4.5,Mikko Korhonen,true,1,6',
-  'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & Platform Squad,Kubernetes:5;Azure:4.5,Sami Virtanen,true,1,6',
-  'NordicRetail Cloud FinOps Wave,monetary,31000,2,Azure & FinOps Cloud Squad,Azure:4.5;FinOps:5,Veera Salonen,false,2,6',
+  'NordBank AWS Landing Zone,monetary,48000,5,AWS & Multi-Cloud Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen,true,1,6',
+  'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & GCP Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,Sami Virtanen,true,1,6',
+  'NordicRetail Azure Modernization,monetary,31000,2,Azure Cloud Squad,AWS:1.5;Azure:4.5;Google Cloud:1.5;Kubernetes:3,Veera Salonen,false,2,6',
 ].join('\n');
 
 function downloadCsvFile(filename: string, content: string) {

@@ -1,4 +1,4 @@
-"""Cloud-focused preloaded sample portfolios with teams, weighted cloud skills, and mandatory staff."""
+"""Cloud-focused preloaded sample portfolios with AWS, Azure, Google Cloud, and Kubernetes (1-5 scale)."""
 
 from __future__ import annotations
 
@@ -28,27 +28,27 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
     teams_1 = [
         TeamConfig(
             id="team-cloud",
-            name="AWS & Landing Zone Squad",
-            description="Multi-account AWS landing zones, cloud networking, and Zero-Trust security",
+            name="AWS & Multi-Cloud Squad",
+            description="AWS landing zones, cloud architecture, and hybrid multi-cloud delivery",
             color="#0F6E6E",
             target_senior_ratio=0.40,
-            target_skill_weights={"AWS": 5, "Terraform / IaC": 4.5, "Cloud Security": 4.5, "Networking": 4},
+            target_skill_weights={"AWS": 5.0, "Azure": 3.0, "Google Cloud": 3.0, "Kubernetes": 4.0},
         ),
         TeamConfig(
             id="team-k8s",
-            name="Kubernetes & Platform Squad",
-            description="EKS/AKS cluster operations, service mesh, CI/CD, and cloud observability",
+            name="Kubernetes & GCP Squad",
+            description="EKS/AKS/GKE container platforms, service mesh, and Google Cloud workloads",
             color="#2E5A88",
             target_senior_ratio=0.38,
-            target_skill_weights={"Kubernetes": 5, "Observability": 4.5, "CI/CD": 4, "AWS": 4},
+            target_skill_weights={"AWS": 3.5, "Azure": 3.0, "Google Cloud": 4.5, "Kubernetes": 5.0},
         ),
         TeamConfig(
             id="team-azure",
-            name="Azure & FinOps Cloud Squad",
-            description="Azure landing zones, cloud migration waves, governance, and FinOps cost optimization",
+            name="Azure Cloud Squad",
+            description="Enterprise Azure landing zones, migrations, and AKS operations",
             color="#B86B1A",
             target_senior_ratio=0.32,
-            target_skill_weights={"Azure": 5, "FinOps": 4.5, "Terraform / IaC": 4, "Cloud Security": 4},
+            target_skill_weights={"AWS": 3.0, "Azure": 5.0, "Google Cloud": 2.5, "Kubernetes": 4.0},
         ),
     ]
 
@@ -61,7 +61,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-cloud",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"AWS": 5, "Terraform / IaC": 5, "Cloud Security": 4.5, "Networking": 4.5},
+            skill_weights={"AWS": 5.0, "Azure": 3.5, "Google Cloud": 3.5, "Kubernetes": 4.5},
         ),
         RosterMember(
             id="emp-anna",
@@ -70,7 +70,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-cloud",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Cloud Security": 5, "AWS": 4.5, "Networking": 4.5, "Terraform / IaC": 4},
+            skill_weights={"AWS": 5.0, "Azure": 3.0, "Google Cloud": 3.0, "Kubernetes": 4.0},
         ),
         RosterMember(
             id="emp-sami",
@@ -79,7 +79,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-k8s",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Kubernetes": 5, "Observability": 4.5, "CI/CD": 4.5, "AWS": 4},
+            skill_weights={"AWS": 4.0, "Azure": 3.0, "Google Cloud": 5.0, "Kubernetes": 5.0},
         ),
         RosterMember(
             id="emp-elena",
@@ -88,7 +88,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-k8s",
             fte=0.8,
             max_concurrent_accounts=2,
-            skill_weights={"Kubernetes": 4.5, "Azure": 4.5, "Observability": 4, "Terraform / IaC": 4},
+            skill_weights={"AWS": 3.5, "Azure": 4.5, "Google Cloud": 4.0, "Kubernetes": 5.0},
         ),
         RosterMember(
             id="emp-tuomas",
@@ -97,7 +97,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-azure",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Azure": 5, "FinOps": 4.5, "Cloud Security": 4.5, "Terraform / IaC": 4.5},
+            skill_weights={"AWS": 3.0, "Azure": 5.0, "Google Cloud": 2.5, "Kubernetes": 4.0},
         ),
         # Regulars (8.8 FTE)
         RosterMember(
@@ -107,7 +107,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-cloud",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"AWS": 4, "Terraform / IaC": 4.5, "Networking": 3.5, "Cloud Security": 3.5},
+            skill_weights={"AWS": 4.5, "Azure": 2.5, "Google Cloud": 3.0, "Kubernetes": 3.5},
         ),
         RosterMember(
             id="emp-jesse",
@@ -116,7 +116,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-cloud",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"AWS": 4, "Cloud Security": 4, "Networking": 4, "CI/CD": 3.5},
+            skill_weights={"AWS": 4.0, "Azure": 3.0, "Google Cloud": 2.5, "Kubernetes": 3.5},
         ),
         RosterMember(
             id="emp-noora",
@@ -125,7 +125,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-cloud",
             fte=1.0,
             max_concurrent_accounts=2,
-            skill_weights={"AWS": 4, "Terraform / IaC": 4, "Observability": 3.5},
+            skill_weights={"AWS": 4.0, "Azure": 2.5, "Google Cloud": 3.5, "Kubernetes": 3.5},
         ),
         RosterMember(
             id="emp-otso",
@@ -134,7 +134,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-k8s",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Kubernetes": 4.5, "CI/CD": 4.5, "Observability": 4, "AWS": 3.5},
+            skill_weights={"AWS": 3.5, "Azure": 2.5, "Google Cloud": 4.5, "Kubernetes": 4.5},
         ),
         RosterMember(
             id="emp-sofia",
@@ -143,7 +143,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-k8s",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Kubernetes": 4, "Observability": 4.5, "CI/CD": 4, "Terraform / IaC": 3.5},
+            skill_weights={"AWS": 3.0, "Azure": 3.0, "Google Cloud": 4.0, "Kubernetes": 4.5},
         ),
         RosterMember(
             id="emp-kalle",
@@ -152,7 +152,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-k8s",
             fte=0.8,
             max_concurrent_accounts=2,
-            skill_weights={"Kubernetes": 4, "Azure": 4, "CI/CD": 4, "Observability": 3.5},
+            skill_weights={"AWS": 3.0, "Azure": 4.0, "Google Cloud": 3.5, "Kubernetes": 4.0},
         ),
         RosterMember(
             id="emp-veera",
@@ -161,7 +161,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-azure",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Azure": 4.5, "FinOps": 4.5, "Terraform / IaC": 4},
+            skill_weights={"AWS": 2.5, "Azure": 4.5, "Google Cloud": 2.0, "Kubernetes": 3.5},
         ),
         RosterMember(
             id="emp-markus",
@@ -170,7 +170,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-azure",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Azure": 4, "Terraform / IaC": 4, "Cloud Security": 3.5, "Networking": 3.5},
+            skill_weights={"AWS": 3.0, "Azure": 4.5, "Google Cloud": 2.5, "Kubernetes": 4.0},
         ),
         RosterMember(
             id="emp-iida",
@@ -179,7 +179,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             team_id="team-azure",
             fte=1.0,
             max_concurrent_accounts=3,
-            skill_weights={"Azure": 4, "FinOps": 4, "Observability": 4, "CI/CD": 3.5},
+            skill_weights={"AWS": 2.5, "Azure": 4.0, "Google Cloud": 3.0, "Kubernetes": 3.5},
         ),
     ]
 
@@ -203,12 +203,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=4.5,
             preferred_team_id="team-cloud",
-            required_skill_weights={"AWS": 5, "Cloud Security": 5, "Terraform / IaC": 4.5},
+            required_skill_weights={"AWS": 5.0, "Azure": 2.0, "Google Cloud": 1.0, "Kubernetes": 4.5},
             mandatory_member_ids=["emp-mikko", "emp-anna"],
         ),
         Customership(
             id="cust-balticgrid",
-            name="BalticGrid Multi-Region EKS",
+            name="BalticGrid Multi-Region GKE",
             segment="Cloud Energy & Utilities",
             budget_type=BudgetType.MONETARY,
             contract_type=ContractType.FIXED_FEE,
@@ -223,7 +223,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=4.0,
             preferred_team_id="team-k8s",
-            required_skill_weights={"Kubernetes": 5, "Observability": 4.5, "AWS": 4},
+            required_skill_weights={"AWS": 3.0, "Azure": 2.0, "Google Cloud": 5.0, "Kubernetes": 5.0},
             mandatory_member_ids=["emp-sami"],
         ),
         Customership(
@@ -243,7 +243,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=3.5,
             preferred_team_id="team-k8s",
-            required_skill_weights={"Kubernetes": 5, "Azure": 4, "CI/CD": 4},
+            required_skill_weights={"AWS": 2.0, "Azure": 4.5, "Google Cloud": 2.0, "Kubernetes": 5.0},
             mandatory_member_ids=["emp-elena"],
         ),
         Customership(
@@ -263,12 +263,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=3.2,
             preferred_team_id="team-azure",
-            required_skill_weights={"Azure": 5, "Cloud Security": 4.5, "Terraform / IaC": 4},
+            required_skill_weights={"AWS": 1.5, "Azure": 5.0, "Google Cloud": 1.5, "Kubernetes": 3.5},
             mandatory_member_ids=["emp-tuomas"],
         ),
         Customership(
             id="cust-arcticlog",
-            name="ArcticLog Hybrid Cloud Networking",
+            name="ArcticLog Hybrid AWS Cloud",
             segment="Cloud Logistics",
             budget_type=BudgetType.MONETARY,
             contract_type=ContractType.TM_CAP,
@@ -283,12 +283,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=2.5,
             preferred_team_id="team-cloud",
-            required_skill_weights={"AWS": 4, "Networking": 5, "Terraform / IaC": 4},
+            required_skill_weights={"AWS": 4.5, "Azure": 2.5, "Google Cloud": 2.0, "Kubernetes": 3.5},
             mandatory_member_ids=[],
         ),
         Customership(
             id="cust-nordicretail",
-            name="NordicRetail Cloud FinOps Wave",
+            name="NordicRetail Azure Modernization",
             segment="Retail Cloud",
             budget_type=BudgetType.MONETARY,
             contract_type=ContractType.FIXED_FEE,
@@ -306,12 +306,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             ramp_months=1,
             priority=2.2,
             preferred_team_id="team-azure",
-            required_skill_weights={"Azure": 4.5, "FinOps": 5, "Terraform / IaC": 3.5},
+            required_skill_weights={"AWS": 1.5, "Azure": 4.5, "Google Cloud": 1.5, "Kubernetes": 3.0},
             mandatory_member_ids=["emp-veera"],
         ),
         Customership(
             id="cust-forestgrid",
-            name="ForestGrid Terraform IaC Governance",
+            name="ForestGrid Multi-Cloud Governance",
             segment="CleanTech Cloud",
             budget_type=BudgetType.HOURS,
             contract_type=ContractType.RETAINER,
@@ -326,12 +326,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=1.8,
             preferred_team_id="team-cloud",
-            required_skill_weights={"Terraform / IaC": 5, "AWS": 4, "CI/CD": 4},
+            required_skill_weights={"AWS": 4.0, "Azure": 3.0, "Google Cloud": 3.0, "Kubernetes": 3.0},
             mandatory_member_ids=[],
         ),
         Customership(
             id="cust-metrocloud",
-            name="MetroCloud Managed Observability",
+            name="MetroCloud Managed Kubernetes",
             segment="Public Sector Cloud",
             budget_type=BudgetType.MONETARY,
             contract_type=ContractType.RETAINER,
@@ -346,12 +346,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             is_ongoing=True,
             priority=1.5,
             preferred_team_id="team-k8s",
-            required_skill_weights={"Observability": 4.5, "Kubernetes": 3.5},
+            required_skill_weights={"AWS": 2.0, "Azure": 2.0, "Google Cloud": 3.5, "Kubernetes": 4.5},
             mandatory_member_ids=[],
         ),
         Customership(
             id="cust-fintech-launch",
-            name="VeloPay PCI-DSS Cloud Launch (Q2)",
+            name="VeloPay PCI-DSS AWS Launch (Q2)",
             segment="FinTech Cloud",
             budget_type=BudgetType.MONETARY,
             contract_type=ContractType.FIXED_FEE,
@@ -371,7 +371,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
             ramp_months=1,
             priority=4.2,
             preferred_team_id="team-cloud",
-            required_skill_weights={"AWS": 5, "Cloud Security": 5, "Networking": 4.5},
+            required_skill_weights={"AWS": 5.0, "Azure": 2.0, "Google Cloud": 2.0, "Kubernetes": 4.5},
             mandatory_member_ids=["emp-mikko"],
         ),
     ]
@@ -379,7 +379,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
     scen_1 = ScenarioConfig(
         id="scen-nordic-consultancy",
         name="Nordic Cloud Consultancy",
-        description="9 cloud retainer & migration customerships (EUR + hours budgets) across 3 AWS, Kubernetes, and Azure/FinOps squads with Q2 PCI-DSS cloud surge.",
+        description="9 cloud retainer & migration customerships (EUR + hours budgets) across 3 AWS, Kubernetes/GCP, and Azure squads with Q2 PCI-DSS cloud surge.",
         currency="EUR",
         horizon_months=6,
         calculation_mode=CalculationMode.DEMAND_DRIVEN,
@@ -418,30 +418,30 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
         TeamConfig(
             id="team-sre-alpha",
             name="Cloud SRE Tier-1 Mission Critical",
-            description="24/7 high-availability Kubernetes & multi-cloud security operations",
+            description="24/7 high-availability Kubernetes & multi-cloud operations",
             color="#0F6E6E",
             target_senior_ratio=0.45,
-            target_skill_weights={"Kubernetes": 5, "Cloud Security": 5, "Observability": 4.5},
+            target_skill_weights={"AWS": 4.5, "Azure": 4.0, "Google Cloud": 3.5, "Kubernetes": 5.0},
         ),
         TeamConfig(
             id="team-sre-beta",
-            name="Cloud Landing Zone & Network Ops",
-            description="Transit gateways, hybrid interconnects, Terraform guardrails, and DR",
+            name="Multi-Cloud Landing Zone Ops",
+            description="Enterprise AWS, Azure, and Google Cloud landing zones & DR",
             color="#2E5A88",
             target_senior_ratio=0.30,
-            target_skill_weights={"Networking": 5, "Terraform / IaC": 4.5, "Observability": 4},
+            target_skill_weights={"AWS": 4.0, "Azure": 4.5, "Google Cloud": 3.5, "Kubernetes": 4.0},
         ),
     ]
 
     roster_2 = [
-        RosterMember(id="emp-m1", name="Olli Kemppainen", role=RoleTier.SENIOR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"Kubernetes": 5, "Cloud Security": 4.5, "Observability": 4.5}),
-        RosterMember(id="emp-m2", name="Katja Räsänen", role=RoleTier.SENIOR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"Cloud Security": 5, "Kubernetes": 4.5, "Terraform / IaC": 4}),
-        RosterMember(id="emp-m3", name="Jari Salmi", role=RoleTier.SENIOR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=3, skill_weights={"Networking": 5, "Terraform / IaC": 4.5, "Observability": 4}),
-        RosterMember(id="emp-m4", name="Riikka Tuominen", role=RoleTier.REGULAR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"Kubernetes": 4, "Observability": 4, "Cloud Security": 3.5}),
-        RosterMember(id="emp-m5", name="Antti Ahonen", role=RoleTier.REGULAR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"Kubernetes": 4, "Cloud Security": 4, "Terraform / IaC": 3.5}),
-        RosterMember(id="emp-m6", name="Emilia Laitinen", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=4, skill_weights={"Networking": 4.5, "Terraform / IaC": 4, "Observability": 4}),
-        RosterMember(id="emp-m7", name="Petri Jokinen", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=4, skill_weights={"Networking": 4, "Observability": 4, "Cloud Security": 3.5}),
-        RosterMember(id="emp-m8", name="Hanna Ojala", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=3, skill_weights={"Observability": 4.5, "Terraform / IaC": 4, "Kubernetes": 3.5}),
+        RosterMember(id="emp-m1", name="Olli Kemppainen", role=RoleTier.SENIOR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.5, "Azure": 3.5, "Google Cloud": 4.0, "Kubernetes": 5.0}),
+        RosterMember(id="emp-m2", name="Katja Räsänen", role=RoleTier.SENIOR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 5.0, "Azure": 4.0, "Google Cloud": 3.0, "Kubernetes": 4.5}),
+        RosterMember(id="emp-m3", name="Jari Salmi", role=RoleTier.SENIOR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 5.0, "Google Cloud": 3.5, "Kubernetes": 4.0}),
+        RosterMember(id="emp-m4", name="Riikka Tuominen", role=RoleTier.REGULAR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 3.0, "Google Cloud": 3.5, "Kubernetes": 4.5}),
+        RosterMember(id="emp-m5", name="Antti Ahonen", role=RoleTier.REGULAR, team_id="team-sre-alpha", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 3.5, "Google Cloud": 3.0, "Kubernetes": 4.0}),
+        RosterMember(id="emp-m6", name="Emilia Laitinen", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=4, skill_weights={"AWS": 3.5, "Azure": 4.5, "Google Cloud": 3.0, "Kubernetes": 3.5}),
+        RosterMember(id="emp-m7", name="Petri Jokinen", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=4, skill_weights={"AWS": 3.5, "Azure": 4.0, "Google Cloud": 3.5, "Kubernetes": 3.5}),
+        RosterMember(id="emp-m8", name="Hanna Ojala", role=RoleTier.REGULAR, team_id="team-sre-beta", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 3.5, "Azure": 4.0, "Google Cloud": 4.0, "Kubernetes": 4.0}),
     ]
 
     scen_2 = ScenarioConfig(
@@ -486,7 +486,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=4.8,
                 preferred_team_id="team-sre-alpha",
-                required_skill_weights={"Kubernetes": 5, "Cloud Security": 5, "Observability": 4.5},
+                required_skill_weights={"AWS": 4.5, "Azure": 3.5, "Google Cloud": 3.5, "Kubernetes": 5.0},
                 mandatory_member_ids=["emp-m1"],
             ),
             Customership(
@@ -499,12 +499,12 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=4.0,
                 preferred_team_id="team-sre-alpha",
-                required_skill_weights={"Cloud Security": 5, "Kubernetes": 4},
+                required_skill_weights={"AWS": 5.0, "Azure": 4.0, "Google Cloud": 2.5, "Kubernetes": 4.5},
                 mandatory_member_ids=["emp-m2"],
             ),
             Customership(
                 id="cust-mp-3",
-                name="PortHub Transit Gateway & IaC",
+                name="PortHub Azure Landing Zone",
                 segment="Cloud Networking",
                 budget_type=BudgetType.HOURS,
                 monthly_budget=240.0,
@@ -512,7 +512,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=3.0,
                 preferred_team_id="team-sre-beta",
-                required_skill_weights={"Networking": 5, "Terraform / IaC": 4},
+                required_skill_weights={"AWS": 2.5, "Azure": 5.0, "Google Cloud": 2.0, "Kubernetes": 3.5},
                 mandatory_member_ids=["emp-m3"],
             ),
             Customership(
@@ -528,11 +528,11 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 ramp_months=1,
                 priority=3.2,
                 preferred_team_id="team-sre-beta",
-                required_skill_weights={"Networking": 4.5, "Terraform / IaC": 4, "Observability": 4},
+                required_skill_weights={"AWS": 4.0, "Azure": 4.0, "Google Cloud": 3.0, "Kubernetes": 4.0},
             ),
             Customership(
                 id="cust-mp-5",
-                name="GreenPower Cloud Observability",
+                name="GreenPower Google Cloud Ops",
                 segment="Cloud Monitoring",
                 budget_type=BudgetType.MONETARY,
                 monthly_budget=19000.0,
@@ -540,7 +540,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=2.0,
                 preferred_team_id="team-sre-beta",
-                required_skill_weights={"Observability": 4.5, "Terraform / IaC": 3.5},
+                required_skill_weights={"AWS": 2.0, "Azure": 2.0, "Google Cloud": 4.5, "Kubernetes": 4.0},
             ),
         ],
         parameters=preset_parameters(AlgorithmPreset.CONSERVATIVE),
@@ -553,28 +553,28 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
         TeamConfig(
             id="team-mig-arch",
             name="Cloud Migration Architecture",
-            description="GCP/AWS/Azure landing zones, regulated workloads, and datacenter exit",
+            description="Google Cloud, AWS, and Azure landing zones and datacenter exits",
             color="#0F6E6E",
             target_senior_ratio=0.50,
-            target_skill_weights={"GCP": 5, "AWS": 5, "Cloud Security": 4.5},
+            target_skill_weights={"AWS": 4.5, "Azure": 4.0, "Google Cloud": 5.0, "Kubernetes": 4.0},
         ),
         TeamConfig(
             id="team-mig-devops",
             name="Cloud-Native Modernization",
-            description="Containerization, serverless refactors, Terraform modules, and GitOps",
+            description="Kubernetes containerization and multi-cloud app modernization",
             color="#B86B1A",
             target_senior_ratio=0.35,
-            target_skill_weights={"Terraform / IaC": 5, "Kubernetes": 4.5, "CI/CD": 4},
+            target_skill_weights={"AWS": 4.0, "Azure": 4.0, "Google Cloud": 4.0, "Kubernetes": 5.0},
         ),
     ]
 
     roster_3 = [
-        RosterMember(id="emp-a1", name="Aino Kivelä", role=RoleTier.SENIOR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"GCP": 5, "Cloud Security": 4.5, "AWS": 4.5}),
-        RosterMember(id="emp-a2", name="Henri Nyman", role=RoleTier.SENIOR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 5, "Terraform / IaC": 4.5, "Cloud Security": 4.5}),
-        RosterMember(id="emp-a3", name="Sanna Peltonen", role=RoleTier.SENIOR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"Kubernetes": 5, "Terraform / IaC": 4.5, "CI/CD": 4.5}),
-        RosterMember(id="emp-a4", name="Lukas Berg", role=RoleTier.REGULAR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"GCP": 4, "AWS": 4, "Terraform / IaC": 4}),
-        RosterMember(id="emp-a5", name="Milla Rinne", role=RoleTier.REGULAR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"Kubernetes": 4.5, "CI/CD": 4.5, "Terraform / IaC": 4}),
-        RosterMember(id="emp-a6", name="Eero Koskela", role=RoleTier.REGULAR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"Terraform / IaC": 4.5, "AWS": 4, "CI/CD": 4}),
+        RosterMember(id="emp-a1", name="Aino Kivelä", role=RoleTier.SENIOR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.5, "Azure": 3.5, "Google Cloud": 5.0, "Kubernetes": 4.0}),
+        RosterMember(id="emp-a2", name="Henri Nyman", role=RoleTier.SENIOR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 5.0, "Azure": 4.0, "Google Cloud": 4.0, "Kubernetes": 4.5}),
+        RosterMember(id="emp-a3", name="Sanna Peltonen", role=RoleTier.SENIOR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 4.0, "Google Cloud": 4.0, "Kubernetes": 5.0}),
+        RosterMember(id="emp-a4", name="Lukas Berg", role=RoleTier.REGULAR, team_id="team-mig-arch", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 3.5, "Google Cloud": 4.5, "Kubernetes": 3.5}),
+        RosterMember(id="emp-a5", name="Milla Rinne", role=RoleTier.REGULAR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 3.5, "Azure": 4.0, "Google Cloud": 3.5, "Kubernetes": 4.5}),
+        RosterMember(id="emp-a6", name="Eero Koskela", role=RoleTier.REGULAR, team_id="team-mig-devops", fte=1.0, max_concurrent_accounts=3, skill_weights={"AWS": 4.0, "Azure": 3.5, "Google Cloud": 3.5, "Kubernetes": 4.5}),
     ]
 
     scen_3 = ScenarioConfig(
@@ -619,7 +619,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=4.8,
                 preferred_team_id="team-mig-arch",
-                required_skill_weights={"GCP": 5, "Cloud Security": 5, "Terraform / IaC": 4},
+                required_skill_weights={"AWS": 2.0, "Azure": 2.0, "Google Cloud": 5.0, "Kubernetes": 4.5},
                 mandatory_member_ids=["emp-a1"],
             ),
             Customership(
@@ -632,7 +632,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=4.0,
                 preferred_team_id="team-mig-devops",
-                required_skill_weights={"Kubernetes": 5, "CI/CD": 4, "Terraform / IaC": 4},
+                required_skill_weights={"AWS": 3.5, "Azure": 4.0, "Google Cloud": 3.0, "Kubernetes": 5.0},
                 mandatory_member_ids=["emp-a3"],
             ),
             Customership(
@@ -645,7 +645,7 @@ def build_seed_scenarios() -> list[ScenarioConfig]:
                 is_ongoing=True,
                 priority=3.5,
                 preferred_team_id="team-mig-arch",
-                required_skill_weights={"AWS": 5, "Terraform / IaC": 4.5, "Cloud Security": 4},
+                required_skill_weights={"AWS": 5.0, "Azure": 2.5, "Google Cloud": 2.0, "Kubernetes": 4.0},
                 mandatory_member_ids=["emp-a2"],
             ),
         ],

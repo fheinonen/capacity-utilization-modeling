@@ -75,10 +75,10 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
     const team: TeamConfig = {
       id: `team-${Math.random().toString(36).slice(2, 8)}`,
       name: `Cloud Squad ${idx + 1}`,
-      description: 'Cloud platform, infrastructure-as-code, and SRE delivery squad',
+      description: 'Multi-cloud AWS, Azure, Google Cloud, and Kubernetes delivery squad',
       color: TEAM_COLORS[idx % TEAM_COLORS.length],
       target_senior_ratio: 0.35,
-      target_skill_weights: { AWS: 4.5, Kubernetes: 4.5, 'Terraform / IaC': 4, 'Cloud Security': 4 },
+      target_skill_weights: { AWS: 4, Azure: 4, 'Google Cloud': 3.5, Kubernetes: 4.5 },
     };
     onChange({ ...scenario, teams: [...scenario.teams, team] });
   };
@@ -105,8 +105,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       role: 'regular',
       team_id: scenario.teams[0]?.id ?? null,
       fte: 1.0,
-      skills: ['AWS', 'Terraform / IaC', 'Kubernetes'],
-      skill_weights: { AWS: 4, 'Terraform / IaC': 4, Kubernetes: 3.5 },
+      skills: ['AWS', 'Azure', 'Google Cloud', 'Kubernetes'],
+      skill_weights: { AWS: 4, Azure: 3, 'Google Cloud': 3, Kubernetes: 4 },
       max_concurrent_accounts: 3,
       active: true,
     };
