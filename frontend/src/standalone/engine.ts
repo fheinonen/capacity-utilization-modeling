@@ -1247,18 +1247,26 @@ export function runAllModelsLocal(scen: ScenarioConfig): ComparisonResponse {
 // ---------------------------------------------------------------------------
 // Teams & Named Roster Optimizers (with Mandatory Staff & Weighted Cloud Skills)
 // ---------------------------------------------------------------------------
+function normSkill(val: number): number {
+  const v = Number(val) || 0;
+  if (v <= 0) return 0;
+  if (v < 1) return Math.max(0, Math.min(1, v));
+  return Math.max(0, Math.min(1, v / 5));
+}
+
 function weightedAffinity(emp: RosterMember, cust: Customership): number {
   const reqW = Object.keys(cust.required_skill_weights || {}).length
     ? cust.required_skill_weights
-    : Object.fromEntries((cust.required_skills || []).map((s) => [s, 1]));
+    : Object.fromEntries((cust.required_skills || []).map((s) => [s, 4]));
   const entries = Object.entries(reqW);
   if (!entries.length) return 1;
   const empMap: Record<string, number> = {};
-  for (const [k, v] of Object.entries(emp.skill_weights || {})) empMap[k.toLowerCase()] = v;
+  for (const [k, v] of Object.entries(emp.skill_weights || {})) empMap[k.toLowerCase()] = normSkill(v);
   let tot = 0, matched = 0;
   for (const [k, w] of entries) {
-    tot += Math.max(0, w);
-    matched += Math.max(0, w) * (empMap[k.toLowerCase()] ?? 0);
+    const nw = normSkill(w);
+    tot += Math.max(0, nw);
+    matched += Math.max(0, nw) * (empMap[k.toLowerCase()] ?? 0);
   }
   return tot > 0 ? Math.max(0, Math.min(1, matched / tot)) : 1;
 }
@@ -1285,8 +1293,8 @@ export function computeTeamSummariesLocal(
     const senScore = totFte > 0 ? Math.max(0, 100 * (1 - Math.abs(actualRatio - team.target_senior_ratio) / 0.45)) : 0;
 
     const targetW = Object.keys(team.target_skill_weights || {}).length
-      ? team.target_skill_weights
-      : Object.fromEntries(allSkills.map((s) => [s, 0.5]));
+      ? Object.fromEntries(Object.entries(team.target_skill_weights).map(([k, v]) => [k, normSkill(v)]))
+      : Object.fromEntries(allSkills.map((s) => [s, 0.6]));
 
     const profile: Record<string, number> = {};
     const gaps: Record<string, number> = {};
@@ -1294,8 +1302,8 @@ export function computeTeamSummariesLocal(
     for (const [sk, tw] of Object.entries(targetW)) {
       let strength = 0;
       if (totFte > 0) {
-        const avgP = members.reduce((a, m) => a + m.fte * (m.skill_weights?.[sk] ?? 0), 0) / totFte;
-        const peakP = Math.max(0, ...members.map((m) => m.skill_weights?.[sk] ?? 0));
+        const avgP = members.reduce((a, m) => a + m.fte * normSkill(m.skill_weights?.[sk] ?? 0), 0) / totFte;
+        const peakP = Math.max(0, ...members.map((m) => normSkill(m.skill_weights?.[sk] ?? 0)));
         strength = Math.min(1, 0.55 * avgP + 0.45 * peakP);
       }
       profile[sk] = round(strength, 3);

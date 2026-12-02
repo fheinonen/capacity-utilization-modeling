@@ -35,16 +35,27 @@ from app.models.domain import (
 )
 
 
+def _norm_skill(val: float) -> float:
+    """Normalize a 1..5 skill proficiency or importance weight into [0, 1]."""
+    v = float(val)
+    if v <= 0.0:
+        return 0.0
+    if v <= 1.0:
+        # Backward compatibility for legacy 0..1 scores; exact 1.0 in 1..5 = 0.2
+        return max(0.0, min(1.0, v / 5.0 if v == 1.0 else v))
+    return max(0.0, min(1.0, v / 5.0))
+
+
 def _weighted_skill_affinity(emp: RosterMember, cust: Customership) -> float:
-    """Compute weighted skill match in [0, 1] between a person and a customership."""
-    req_w = cust.required_skill_weights or {s: 1.0 for s in cust.required_skills}
+    """Compute weighted skill match in [0, 1] between a person and a customership (1-5 scale)."""
+    req_w = cust.required_skill_weights or {s: 4.0 for s in cust.required_skills}
     if not req_w:
         return 1.0
-    emp_w = {k.lower(): v for k, v in (emp.skill_weights or {s: 0.85 for s in emp.skills}).items()}
-    total_req = sum(max(0.0, float(w)) for w in req_w.values())
+    emp_w = {k.lower(): _norm_skill(v) for k, v in (emp.skill_weights or {s: 4.0 for s in emp.skills}).items()}
+    total_req = sum(max(0.0, _norm_skill(w)) for w in req_w.values())
     if total_req <= 1e-6:
         return 1.0
-    matched = sum(max(0.0, float(w)) * emp_w.get(skill.lower(), 0.0) for skill, w in req_w.items())
+    matched = sum(max(0.0, _norm_skill(w)) * emp_w.get(skill.lower(), 0.0) for skill, w in req_w.items())
     return max(0.0, min(1.0, matched / total_req))
 
 
@@ -69,12 +80,14 @@ def compute_team_summaries(
         if emp.active:
             all_skills.update(emp.skill_weights.keys())
 
-    # Compute org-wide average weighted skill per FTE as fallback target if team has no explicit target
+    # Compute org-wide average normalized weighted skill per FTE as fallback target
     active_members = [m for m in scenario.roster if m.active]
     total_org_fte = max(0.1, sum(m.fte for m in active_members))
     org_skill_avg: dict[str, float] = {}
     for sk in sorted(all_skills):
-        org_skill_avg[sk] = sum(m.fte * m.skill_weights.get(sk, 0.0) for m in active_members) / total_org_fte
+        org_skill_avg[sk] = (
+            sum(m.fte * _norm_skill(m.skill_weights.get(sk, 0.0)) for m in active_members) / total_org_fte
+        )
 
     summaries: list[TeamSummaryMetrics] = []
     for team in teams:
@@ -88,10 +101,12 @@ def compute_team_summaries(
         ratio_err = abs(actual_s_ratio - team.target_senior_ratio)
         seniority_score = max(0.0, 100.0 * (1.0 - ratio_err / 0.45)) if tot_fte > 0 else 0.0
 
-        # Team weighted skill profile (FTE-weighted average proficiency in [0..1])
-        target_weights = team.target_skill_weights or {
-            sk: max(0.25, org_skill_avg.get(sk, 0.4)) for sk in sorted(all_skills)
-        }
+        # Team weighted skill profile (FTE-weighted normalized proficiency in [0..1])
+        target_weights = (
+            {sk: _norm_skill(w) for sk, w in team.target_skill_weights.items()}
+            if team.target_skill_weights
+            else {sk: max(0.25, org_skill_avg.get(sk, 0.4)) for sk in sorted(all_skills)}
+        )
         profile: dict[str, float] = {}
         gaps: dict[str, float] = {}
         weighted_cov_num = 0.0
@@ -100,16 +115,14 @@ def compute_team_summaries(
         for sk, target_w in target_weights.items():
             # Team effective strength on skill: combines peak specialist + team breadth
             if tot_fte > 0:
-                profs = [m.skill_weights.get(sk, 0.0) for m in t_members]
-                avg_prof = sum(m.fte * m.skill_weights.get(sk, 0.0) for m in t_members) / tot_fte
+                profs = [_norm_skill(m.skill_weights.get(sk, 0.0)) for m in t_members]
+                avg_prof = sum(m.fte * _norm_skill(m.skill_weights.get(sk, 0.0)) for m in t_members) / tot_fte
                 peak_prof = max(profs, default=0.0)
-                # Balanced team strength rewards both depth (peak) and breadth (avg)
                 eff_strength = min(1.0, 0.55 * avg_prof + 0.45 * peak_prof)
             else:
                 eff_strength = 0.0
 
             profile[sk] = round(eff_strength, 3)
-            # Expected target proficiency scales with importance weight (0.75 * target_w)
             desired = min(0.95, 0.78 * float(target_w))
             gap = max(0.0, desired - eff_strength)
             gaps[sk] = round(gap, 3)
@@ -600,7 +613,7 @@ def optimize_balanced_teams(scenario: ScenarioConfig) -> TeamBalanceResponse:
         c_obj[idx_sz_pos(t_i)] = 6.0
         c_obj[idx_sz_neg(t_i)] = 6.0
         for s_i, sk in enumerate(skill_list):
-            w = float(team.target_skill_weights.get(sk, 0.35))
+            w = _norm_skill(team.target_skill_weights.get(sk, 2.0))
             c_obj[idx_sk_neg(t_i, s_i)] = 18.0 * w
 
     rows: list[np.ndarray] = []
@@ -652,12 +665,12 @@ def optimize_balanced_teams(scenario: ScenarioConfig) -> TeamBalanceResponse:
 
         # 4. Weighted skill coverage target per team: sum_p fte * prof(p,s) * z_{p,t} + d_sk_neg >= desired_sum
         for s_i, sk in enumerate(skill_list):
-            target_w = float(team.target_skill_weights.get(sk, 0.35))
+            target_w = _norm_skill(team.target_skill_weights.get(sk, 2.0))
             desired_avg = min(0.85, 0.72 * target_w)
             desired_sum = desired_avg * fair_fte_per_team
             row_sk = np.zeros(num_vars)
             for p_i, emp in enumerate(members):
-                row_sk[idx_z(p_i, t_i)] = emp.fte * emp.skill_weights.get(sk, 0.0)
+                row_sk[idx_z(p_i, t_i)] = emp.fte * _norm_skill(emp.skill_weights.get(sk, 0.0))
             row_sk[idx_sk_neg(t_i, s_i)] = 1.0
             rows.append(row_sk)
             lbs.append(desired_sum)

@@ -270,7 +270,7 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
         rev = alloc.monthly_revenue if alloc else 0.0
         cost = alloc.monthly_cost if alloc else 0.0
         mand_str = ", ".join(member_map.get(mid, mid) for mid in c.mandatory_member_ids)
-        skills_str = ", ".join(f"{k} ({v:.2f})" for k, v in c.required_skill_weights.items())
+        skills_str = ", ".join(f"{k} ({v:g}/5)" for k, v in c.required_skill_weights.items())
 
         row_vals = [
             c.name,
@@ -517,7 +517,7 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
 
     for idx, emp in enumerate(roster_res.members):
         r = 5 + idx
-        sk_str = ", ".join(f"{k} ({v:.2f})" for k, v in emp.skill_weights.items())
+        sk_str = ", ".join(f"{k} ({v:g}/5)" for k, v in emp.skill_weights.items())
         asgn_str = ", ".join(
             f"{'[PIN] ' if a['is_mandatory'] else ''}{a['customership_name']} ({a['hours']}h)"
             for a in emp.assignments

@@ -24,7 +24,7 @@ const DEFAULT_FACTORS = (tier: number) => ({
 export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, onOpenImport }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newSkillKey, setNewSkillKey] = useState('');
-  const [newSkillWeight, setNewSkillWeight] = useState(0.8);
+  const [newSkillWeight, setNewSkillWeight] = useState(4);
 
   const updateCustomership = (id: string, patch: Partial<Customership>) => {
     onChange({
@@ -50,7 +50,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       priority: 2.5,
       preferred_team_id: scenario.teams[0]?.id ?? null,
       required_skills: ['AWS', 'Terraform / IaC'],
-      required_skill_weights: { AWS: 0.85, 'Terraform / IaC': 0.8 },
+      required_skill_weights: { AWS: 4.5, 'Terraform / IaC': 4 },
       mandatory_member_ids: [],
       active: true,
     };
@@ -515,7 +515,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                             {/* Column 2: Weighted Skill Demand */}
                             <div>
                               <div className="field-label" style={{ marginBottom: 8 }}>
-                                Required Skill Weights (0.1 – 1.0)
+                                Required Skill Weights (1 – 5)
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
                                 {Object.entries(c.required_skill_weights).map(([sk, wt]) => (
@@ -526,9 +526,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                     <span style={{ minWidth: 88, fontWeight: 500 }}>{sk}</span>
                                     <input
                                       type="range"
-                                      min="0.1"
-                                      max="1.0"
-                                      step="0.05"
+                                      min="1"
+                                      max="5"
+                                      step="0.5"
                                       style={{ flex: 1, accentColor: 'var(--accent-teal)' }}
                                       value={wt}
                                       onChange={(e) => {
@@ -539,7 +539,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                         });
                                       }}
                                     />
-                                    <span className="mono" style={{ width: 32 }}>{wt.toFixed(2)}</span>
+                                    <span className="mono" style={{ width: 32 }}>{wt}/5</span>
                                     <button
                                       className="btn btn-sm"
                                       style={{ padding: '2px 5px' }}
@@ -560,19 +560,19 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                               <div style={{ display: 'flex', gap: 6 }}>
                                 <input
                                   className="input"
-                                  placeholder="Skill (e.g. Cloud, Security)"
+                                  placeholder="Skill (e.g. AWS, Cloud Security)"
                                   value={newSkillKey}
                                   onChange={(e) => setNewSkillKey(e.target.value)}
                                 />
                                 <input
                                   type="number"
-                                  min="0.1"
-                                  max="1.0"
-                                  step="0.1"
+                                  min="1"
+                                  max="5"
+                                  step="0.5"
                                   className="input mono"
                                   style={{ width: 64 }}
                                   value={newSkillWeight}
-                                  onChange={(e) => setNewSkillWeight(Number(e.target.value) || 0.8)}
+                                  onChange={(e) => setNewSkillWeight(Math.min(5, Math.max(1, Number(e.target.value) || 4)))}
                                 />
                                 <button
                                   className="btn btn-sm"

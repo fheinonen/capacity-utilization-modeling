@@ -116,11 +116,21 @@ class Customership(BaseModel):
             and self.min_senior_share_override > self.max_senior_share_override
         ):
             self.max_senior_share_override = self.min_senior_share_override
-        # Keep required_skills and required_skill_weights synchronized
-        if self.required_skill_weights and not self.required_skills:
-            self.required_skills = list(self.required_skill_weights.keys())
-        elif self.required_skills and not self.required_skill_weights:
-            self.required_skill_weights = {s: 1.0 for s in self.required_skills}
+        # Keep required_skills and required_skill_weights synchronized (1.0 - 5.0 scale)
+        if self.required_skill_weights:
+            norm_req: dict[str, float] = {}
+            for k, v in self.required_skill_weights.items():
+                fv = float(v)
+                if fv <= 0.0:
+                    continue
+                if fv < 1.0:
+                    fv = fv * 5.0
+                norm_req[k] = round(max(1.0, min(5.0, fv)), 1)
+            self.required_skill_weights = norm_req
+            if not self.required_skills:
+                self.required_skills = list(self.required_skill_weights.keys())
+        elif self.required_skills:
+            self.required_skill_weights = {s: 4.0 for s in self.required_skills}
         return self
 
     def effective_factors(self) -> ComplexityFactors:
@@ -204,12 +214,26 @@ class TeamConfig(BaseModel):
     description: str = Field(default="", max_length=300)
     color: str = Field(default="#0F6E6E", max_length=24)
     target_senior_ratio: float = Field(default=0.35, ge=0.05, le=0.90)
-    # Target skill importance weights for balanced team composition (skill -> weight 0.1..1.0)
+    # Target skill importance weights for balanced team composition (skill -> weight 1.0..5.0)
     target_skill_weights: dict[str, float] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def normalize_team_skill_scale(self) -> TeamConfig:
+        if self.target_skill_weights:
+            normalized: dict[str, float] = {}
+            for k, v in self.target_skill_weights.items():
+                fv = float(v)
+                if fv <= 0.0:
+                    continue
+                if fv < 1.0:
+                    fv = fv * 5.0
+                normalized[k] = round(max(1.0, min(5.0, fv)), 1)
+            self.target_skill_weights = normalized
+        return self
 
 
 class RosterMember(BaseModel):
-    """Named employee with team membership and weighted skill proficiencies (0.0 - 1.0)."""
+    """Named employee with team membership and weighted skill proficiencies (1.0 - 5.0)."""
 
     id: str = Field(default_factory=lambda: f"emp-{uuid4().hex[:8]}")
     name: str = Field(min_length=1, max_length=100)
@@ -219,7 +243,7 @@ class RosterMember(BaseModel):
     skills: list[str] = Field(default_factory=list)
     skill_weights: dict[str, float] = Field(
         default_factory=dict,
-        description="Weighted proficiency per skill in [0.0, 1.0] for balanced team modeling",
+        description="Weighted proficiency per skill on a 1.0 - 5.0 scale for balanced team modeling",
     )
     max_concurrent_accounts: int = Field(default=3, ge=1, le=10)
     pto_pct_override: float | None = Field(default=None, ge=0.0, le=0.5)
@@ -228,15 +252,19 @@ class RosterMember(BaseModel):
     @model_validator(mode="after")
     def sync_skill_weights(self) -> RosterMember:
         if self.skill_weights:
-            self.skill_weights = {
-                k: round(max(0.0, min(1.0, float(v))), 2)
-                for k, v in self.skill_weights.items()
-                if float(v) > 0.0
-            }
+            normalized: dict[str, float] = {}
+            for k, v in self.skill_weights.items():
+                fv = float(v)
+                if fv <= 0.0:
+                    continue
+                if fv < 1.0:
+                    fv = fv * 5.0
+                normalized[k] = round(max(1.0, min(5.0, fv)), 1)
+            self.skill_weights = normalized
             if not self.skills:
                 self.skills = list(self.skill_weights.keys())
         elif self.skills:
-            self.skill_weights = {s: 0.85 for s in self.skills}
+            self.skill_weights = {s: 4.0 for s in self.skills}
         return self
 
 

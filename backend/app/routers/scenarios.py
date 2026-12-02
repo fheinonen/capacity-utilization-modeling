@@ -287,6 +287,15 @@ def _parse_float(raw: str, default: float) -> float:
         return default
 
 
+def _parse_skill_score(raw: str, default: float = 4.0) -> float:
+    v = _parse_float(raw, default)
+    if v <= 0.0:
+        return 0.0
+    if v < 1.0:
+        v = v * 5.0
+    return round(max(1.0, min(5.0, v)), 1)
+
+
 def _parse_skill_weights(raw: str) -> dict[str, float]:
     out: dict[str, float] = {}
     # Support both ';' and '|' as multi-skill separators (avoids conflict with ';' CSV delimiter)
@@ -297,10 +306,33 @@ def _parse_skill_weights(raw: str) -> dict[str, float]:
             continue
         if ":" in item:
             k, v = item.split(":", 1)
-            out[k.strip()] = max(0.1, min(1.0, _parse_float(v, 0.85)))
+            sc = _parse_skill_score(v, 4.0)
+            if sc > 0:
+                out[k.strip()] = sc
         else:
-            out[item] = 0.85
+            out[item] = 4.0
     return out
+
+
+KNOWN_ROSTER_META_COLS = {
+    "id",
+    "name",
+    "person",
+    "employee",
+    "role",
+    "seniority",
+    "team",
+    "team_id",
+    "squad",
+    "fte",
+    "max_concurrent_accounts",
+    "max_accounts",
+    "skill_weights",
+    "skills",
+    "pto_pct_override",
+    "pto",
+    "active",
+}
 
 
 def _resolve_or_create_team(scen: ScenarioConfig, raw_team: str) -> str | None:
@@ -318,7 +350,7 @@ def _resolve_or_create_team(scen: ScenarioConfig, raw_team: str) -> str | None:
         description="Imported from CSV",
         color=TEAM_PALETTE[len(scen.teams) % len(TEAM_PALETTE)],
         target_senior_ratio=0.35,
-        target_skill_weights={"AWS": 0.85, "Kubernetes": 0.8, "Terraform / IaC": 0.8},
+        target_skill_weights={"AWS": 4.5, "Kubernetes": 4.0, "Terraform / IaC": 4.0},
     )
     scen.teams.append(new_team)
     return new_team.id
@@ -402,6 +434,20 @@ async def import_roster_csv(
         max_accts = max(1, min(10, int(round(_parse_float(row.get("max_concurrent_accounts") or row.get("max_accounts") or "3", 3.0)))))
         skills_raw = row.get("skill_weights") or row.get("skills") or ""
         sw = _parse_skill_weights(skills_raw)
+
+        # Also support Wide Skill Matrix columns (any extra numeric 1-5 column becomes a skill!)
+        for orig_key, orig_val in raw_row.items():
+            if not orig_key or orig_val is None:
+                continue
+            k_clean = orig_key.strip()
+            if k_clean.lower() in KNOWN_ROSTER_META_COLS:
+                continue
+            v_clean = str(orig_val).strip()
+            if not v_clean:
+                continue
+            num = _parse_float(v_clean, -1.0)
+            if num > 0.0:
+                sw[k_clean] = _parse_skill_score(v_clean, 4.0)
 
         pto_raw = row.get("pto_pct_override") or row.get("pto") or ""
         pto_override = None

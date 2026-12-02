@@ -78,9 +78,9 @@ def test_full_api_lifecycle():
         assert "skill_weights" in r_rcsv.text
 
         euro_people_csv = (
-            "name;role;team;fte;max_concurrent_accounts;skill_weights\n"
-            "Matti Meikäläinen;senior;New Sovereign Cloud Squad;1,0;3;AWS:0.95|Cloud Security:0.9\n"
-            "Liisa Virtanen;regular;New Sovereign Cloud Squad;0,8;2;AWS:0.8|Terraform / IaC:0.85\n"
+            "name;role;team;fte;max_concurrent_accounts;AWS;Cloud Security;Terraform / IaC\n"
+            "Matti Meikäläinen;senior;New Sovereign Cloud Squad;1,0;3;5;4,5;4\n"
+            "Liisa Virtanen;regular;New Sovereign Cloud Squad;0,8;2;4;;4,5\n"
         )
         r_rimp = client.post(
             f"/api/scenarios/{clone_id}/import/roster-csv?replace=true&sync_pools=true",
@@ -89,6 +89,9 @@ def test_full_api_lifecycle():
         assert r_rimp.status_code == 200
         rimp_json = r_rimp.json()
         assert len(rimp_json["roster"]) == 2
+        assert rimp_json["roster"][0]["skill_weights"]["AWS"] == 5.0
+        assert rimp_json["roster"][0]["skill_weights"]["Cloud Security"] == 4.5
+        assert rimp_json["roster"][1]["skill_weights"]["Terraform / IaC"] == 4.5
         assert rimp_json["workforce"]["senior"]["fte_count"] == 1.0
         assert rimp_json["workforce"]["regular"]["fte_count"] == 0.8
         assert any(t["name"] == "New Sovereign Cloud Squad" for t in rimp_json["teams"])

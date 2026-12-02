@@ -123,7 +123,7 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
     const a = allocMap[c.id];
     const share = a ? a.senior_share : computeSeniorShare(c, scenario.parameters);
     const mand = c.mandatory_member_ids.map((id) => memberMap[id] ?? id).join(', ') || 'Flexible';
-    const skills = Object.entries(c.required_skill_weights).map(([k, v]) => `${k} (${v.toFixed(2)})`).join(', ');
+    const skills = Object.entries(c.required_skill_weights).map(([k, v]) => `${k} (${v}/5)`).join(', ');
     ws2Rows.push([
       c.name,
       teamMap[c.preferred_team_id || ''] ?? 'Any Team',
@@ -270,7 +270,7 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
 
   roster.members.forEach((emp, idx) => {
     const r = 5 + idx;
-    const skills = Object.entries(emp.skill_weights).map(([k, v]) => `${k} (${v.toFixed(2)})`).join(', ');
+    const skills = Object.entries(emp.skill_weights).map(([k, v]) => `${k} (${v}/5)`).join(', ');
     const asgns = emp.assignments.map((a) => `${a.is_mandatory ? '[PIN] ' : ''}${a.customership_name} (${a.hours}h)`).join(', ') || 'Unassigned';
     ws5Rows.push([
       emp.name,

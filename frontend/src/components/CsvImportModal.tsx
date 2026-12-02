@@ -14,18 +14,18 @@ interface Props {
 }
 
 const SAMPLE_PEOPLE_CSV = [
-  'name,role,team,fte,max_concurrent_accounts,skill_weights',
-  'Mikko Korhonen,senior,AWS & Landing Zone Squad,1.0,3,AWS:0.95;Terraform / IaC:0.9;Cloud Security:0.9',
-  'Laura Nieminen,regular,AWS & Landing Zone Squad,1.0,3,AWS:0.82;Terraform / IaC:0.85;Networking:0.75',
-  'Sami Virtanen,senior,Kubernetes & Platform Squad,1.0,3,Kubernetes:0.95;Observability:0.9;CI/CD:0.85',
-  'Veera Salonen,regular,Azure & FinOps Cloud Squad,0.8,2,Azure:0.88;FinOps:0.86;Terraform / IaC:0.75',
+  'name,role,team,fte,max_concurrent_accounts,AWS,Azure,Kubernetes,Terraform / IaC,Cloud Security,FinOps',
+  'Mikko Korhonen,senior,AWS & Landing Zone Squad,1.0,3,5,2,3,5,4.5,',
+  'Laura Nieminen,regular,AWS & Landing Zone Squad,1.0,3,4,2,,4.5,3.5,',
+  'Sami Virtanen,senior,Kubernetes & Platform Squad,1.0,3,4,3,5,4,3.5,',
+  'Veera Salonen,regular,Azure & FinOps Cloud Squad,0.8,2,,4.5,,4,,4.5',
 ].join('\n');
 
 const SAMPLE_CUSTOMERSHIPS_CSV = [
   'name,budget_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month',
-  'NordBank AWS Landing Zone,monetary,48000,5,AWS & Landing Zone Squad,AWS:1.0;Cloud Security:0.95,Mikko Korhonen,true,1,6',
-  'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & Platform Squad,Kubernetes:0.95;Azure:0.85,Sami Virtanen,true,1,6',
-  'NordicRetail Cloud FinOps Wave,monetary,31000,2,Azure & FinOps Cloud Squad,Azure:0.9;FinOps:1.0,Veera Salonen,false,2,6',
+  'NordBank AWS Landing Zone,monetary,48000,5,AWS & Landing Zone Squad,AWS:5;Cloud Security:5;Terraform / IaC:4.5,Mikko Korhonen,true,1,6',
+  'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & Platform Squad,Kubernetes:5;Azure:4.5,Sami Virtanen,true,1,6',
+  'NordicRetail Cloud FinOps Wave,monetary,31000,2,Azure & FinOps Cloud Squad,Azure:4.5;FinOps:5,Veera Salonen,false,2,6',
 ].join('\n');
 
 function downloadCsvFile(filename: string, content: string) {
@@ -226,18 +226,18 @@ export const CsvImportModal: React.FC<Props> = ({
           {tab === 'people' ? (
             <>
               <strong>Expected columns:</strong>{' '}
-              <code className="mono">name, role, team, fte, max_concurrent_accounts, skill_weights</code>
+              <code className="mono">name, role, team, fte, max_concurrent_accounts</code> + skills on a <strong>1–5</strong> scale
               <br />
-              • <strong>role</strong>: <code>senior</code> or <code>regular</code> · <strong>team</strong>: team name (auto-created if new)
+              • <strong>Wide matrix</strong>: put each skill as its own column (e.g. <code>AWS, Azure, Kubernetes</code> scored <code>1–5</code>)
               <br />
-              • <strong>skill_weights</strong>: e.g. <code>AWS:0.95;Kubernetes:0.85</code> (or pipe <code>|</code> if using <code>;</code> CSVs)
+              • <strong>Compact</strong>: or use a single <code>skill_weights</code> column like <code>AWS:5;Kubernetes:4</code>
             </>
           ) : (
             <>
               <strong>Expected columns:</strong>{' '}
               <code className="mono">name, budget_type, monthly_budget, complexity_tier, preferred_team, required_skill_weights, mandatory_people</code>
               <br />
-              • <strong>budget_type</strong>: <code>monetary</code> or <code>hours</code> · <strong>complexity_tier</strong>: <code>1</code>–<code>5</code>
+              • <strong>budget_type</strong>: <code>monetary</code> or <code>hours</code> · <strong>complexity_tier</strong> &amp; skills: <strong>1–5</strong>
               <br />
               • <strong>mandatory_people</strong>: person names separated by <code>;</code> or <code>|</code> (import People first to auto-link!)
             </>

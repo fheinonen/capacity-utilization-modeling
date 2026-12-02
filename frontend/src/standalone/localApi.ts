@@ -91,6 +91,19 @@ function parseNum(raw: string, fallback: number): number {
   return v;
 }
 
+const KNOWN_ROSTER_META_COLS = new Set([
+  'id', 'name', 'person', 'employee', 'role', 'seniority', 'team', 'team_id', 'squad',
+  'fte', 'max_concurrent_accounts', 'max_accounts', 'skill_weights', 'skills',
+  'pto_pct_override', 'pto', 'active',
+]);
+
+function parseSkillScore(raw: string, fallback = 4): number {
+  let v = parseNum(raw, fallback);
+  if (v <= 0) return 0;
+  if (v < 1) v *= 5;
+  return Math.round(Math.max(1, Math.min(5, v)) * 10) / 10;
+}
+
 function parseSkillWeights(raw: string): Record<string, number> {
   const out: Record<string, number> = {};
   const sep = (raw || '').includes('|') ? '|' : ';';
@@ -98,8 +111,8 @@ function parseSkillWeights(raw: string): Record<string, number> {
     const item = part.trim();
     if (!item) continue;
     const [k, v] = item.split(':');
-    const val = v ? parseNum(v, 0.85) : 0.85;
-    out[k.trim()] = Math.max(0.1, Math.min(1, val));
+    const sc = v ? parseSkillScore(v, 4) : 4;
+    if (sc > 0) out[k.trim()] = sc;
   }
   return out;
 }
@@ -116,7 +129,7 @@ function resolveOrCreateTeam(scen: ScenarioConfig, rawTeam: string): string | nu
     description: 'Imported from CSV',
     color: TEAM_PALETTE[scen.teams.length % TEAM_PALETTE.length],
     target_senior_ratio: 0.35,
-    target_skill_weights: { AWS: 0.85, Kubernetes: 0.8, 'Terraform / IaC': 0.8 },
+    target_skill_weights: { AWS: 4.5, Kubernetes: 4, 'Terraform / IaC': 4 },
   };
   scen.teams.push(fresh);
   return fresh.id;
@@ -214,7 +227,8 @@ export const localApi = {
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV must include a header row and at least one person');
     const delim = detectDelimiter(lines[0]);
-    const headers = parseCsvLine(lines[0], delim).map((h) => h.trim().toLowerCase());
+    const rawHeaders = parseCsvLine(lines[0], delim).map((h) => h.trim());
+    const headers = rawHeaders.map((h) => h.toLowerCase());
     const imported: RosterMember[] = [];
 
     for (let i = 1; i < lines.length; i++) {
@@ -231,6 +245,14 @@ export const localApi = {
       fte = Math.max(0.2, Math.min(1, Math.round(fte * 100) / 100));
       const maxAccts = Math.max(1, Math.min(10, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '3', 3))));
       const sw = parseSkillWeights(row.skill_weights || row.skills || '');
+      // Wide Skill Matrix columns (any extra numeric 1-5 column becomes a skill!)
+      rawHeaders.forEach((origKey, idx) => {
+        if (!origKey || KNOWN_ROSTER_META_COLS.has(origKey.toLowerCase())) return;
+        const vStr = (vals[idx] ?? '').trim();
+        if (!vStr) return;
+        const num = parseNum(vStr, -1);
+        if (num > 0) sw[origKey] = parseSkillScore(vStr, 4);
+      });
       const ptoRaw = row.pto_pct_override || row.pto || '';
       const ptoVal = ptoRaw ? Math.max(0, Math.min(0.5, parseNum(ptoRaw, 0.12))) : null;
 

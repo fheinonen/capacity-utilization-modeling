@@ -28,7 +28,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [newSkillName, setNewSkillName] = useState('');
-  const [newSkillScore, setNewSkillScore] = useState(0.8);
+  const [newSkillScore, setNewSkillScore] = useState(4);
 
   const runRosterOptimizer = async () => {
     setLoadingRoster(true);
@@ -78,7 +78,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       description: 'Cloud platform, infrastructure-as-code, and SRE delivery squad',
       color: TEAM_COLORS[idx % TEAM_COLORS.length],
       target_senior_ratio: 0.35,
-      target_skill_weights: { AWS: 0.9, Kubernetes: 0.85, 'Terraform / IaC': 0.85, 'Cloud Security': 0.8 },
+      target_skill_weights: { AWS: 4.5, Kubernetes: 4.5, 'Terraform / IaC': 4, 'Cloud Security': 4 },
     };
     onChange({ ...scenario, teams: [...scenario.teams, team] });
   };
@@ -106,7 +106,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       team_id: scenario.teams[0]?.id ?? null,
       fte: 1.0,
       skills: ['AWS', 'Terraform / IaC', 'Kubernetes'],
-      skill_weights: { AWS: 0.8, 'Terraform / IaC': 0.8, Kubernetes: 0.75 },
+      skill_weights: { AWS: 4, 'Terraform / IaC': 4, Kubernetes: 3.5 },
       max_concurrent_accounts: 3,
       active: true,
     };
@@ -442,7 +442,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
           <div>
             <h3 className="panel-title">Named Team Roster &amp; Person Skill Weighting</h3>
             <p className="panel-subtitle">
-              Edit each person&apos;s team, role, FTE, max concurrent accounts, and continuous 0.1–1.0 skill weights
+              Edit each person&apos;s team, role, FTE, max concurrent accounts, and 1–5 skill ratings
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -466,7 +466,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 <th>Team</th>
                 <th className="num">FTE</th>
                 <th className="num">Max Accts</th>
-                <th>Weighted Skills (0.1–1.0)</th>
+                <th>Weighted Skills (1–5)</th>
                 <th className="num">Net / Eff Load</th>
                 <th>Assigned Accounts (M{month})</th>
                 <th></th>
@@ -538,7 +538,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                           {Object.entries(emp.skill_weights).map(([sk, w]) => (
                             <span key={sk} className="skill-chip">
-                              {sk} <strong className="mono">{w.toFixed(2)}</strong>
+                              {sk} <strong className="mono">{w}/5</strong>
                             </span>
                           ))}
                           <button
@@ -595,7 +595,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 <div className="slider-label">
                                   <span>{sk}</span>
                                   <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                    <strong className="mono">{w.toFixed(2)}</strong>
+                                    <strong className="mono">{w}/5</strong>
                                     <button
                                       className="btn btn-sm"
                                       style={{ padding: '0 5px', fontSize: 11 }}
@@ -611,9 +611,9 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 </div>
                                 <input
                                   type="range"
-                                  min="0.1"
-                                  max="1.0"
-                                  step="0.05"
+                                  min="1"
+                                  max="5"
+                                  step="0.5"
                                   style={{ width: '100%', accentColor: 'var(--accent-teal)' }}
                                   value={w}
                                   onChange={(e) => {
@@ -633,13 +633,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                               />
                               <input
                                 type="number"
-                                min="0.1"
-                                max="1.0"
-                                step="0.05"
+                                min="1"
+                                max="5"
+                                step="0.5"
                                 className="input mono"
                                 style={{ width: 68 }}
                                 value={newSkillScore}
-                                onChange={(e) => setNewSkillScore(Number(e.target.value) || 0.8)}
+                                onChange={(e) => setNewSkillScore(Math.min(5, Math.max(1, Number(e.target.value) || 4)))}
                               />
                               <button
                                 className="btn btn-primary btn-sm"
