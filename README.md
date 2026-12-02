@@ -24,8 +24,9 @@ An algorithmic workforce utilization and capacity modeling platform comparing si
 - **Mandatory Selected People**: Pin specific named staff members to customerships as **hard MILP constraints** (`mandatory_member_ids`).
 - **Auto-Balance Teams (MILP)**: HiGHS binary MILP rebalancer optimizing person-to-team assignments for balanced weighted skills and target Seniority ratios.
 
-### 4. Simplified Executive UI & Live-Formula Excel Export (`.xlsx`)
+### 4. Simplified Executive UI, CSV Import & Live-Formula Excel Export (`.xlsx`)
 - Clean **3-tab operational workspace** (*Capacity Plan*, *Accounts & Supply*, *Teams & Roster*) with an optional **Advanced OR** toggle revealing all 6 research models, Queueing/MC/DRO/Pareto charts, What-If simulator, and mathematical parameter drawer.
+- **People & Customerships CSV Import** (online & offline): import both **People (Roster)** (`name, role, team, fte, max_concurrent_accounts, skill_weights`) and **Customerships** (`name, budget_type, monthly_budget, complexity_tier, preferred_team, required_skill_weights, mandatory_people`) from comma (`,`) or European semicolon (`;`) CSVs, with one-click sample templates, automatic team creation, mandatory person name resolution, and optional FTE pool syncing.
 - One-click **Export Excel (`.xlsx`)** downloads a formatted **5-sheet workbook with live Excel formulas** (*Executive Summary*, *Accounts & Demand*, *Monthly Capacity Plan*, *Teams & Skill Balance*, *Roster & Assignments*).
 
 ---

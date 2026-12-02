@@ -72,6 +72,40 @@ def test_full_api_lifecycle():
         assert r_imp.status_code == 200
         assert len(r_imp.json()["customerships"]) == len(scen["customerships"])
 
+        # 7b. Export & Import People (Roster) CSV (including European ';' delimiter & pool FTE sync)
+        r_rcsv = client.get(f"/api/scenarios/{clone_id}/export/roster-csv")
+        assert r_rcsv.status_code == 200
+        assert "skill_weights" in r_rcsv.text
+
+        euro_people_csv = (
+            "name;role;team;fte;max_concurrent_accounts;skill_weights\n"
+            "Matti Meikäläinen;senior;New Sovereign Cloud Squad;1,0;3;AWS:0.95|Cloud Security:0.9\n"
+            "Liisa Virtanen;regular;New Sovereign Cloud Squad;0,8;2;AWS:0.8|Terraform / IaC:0.85\n"
+        )
+        r_rimp = client.post(
+            f"/api/scenarios/{clone_id}/import/roster-csv?replace=true&sync_pools=true",
+            files={"file": ("people.csv", euro_people_csv.encode("utf-8"), "text/csv")},
+        )
+        assert r_rimp.status_code == 200
+        rimp_json = r_rimp.json()
+        assert len(rimp_json["roster"]) == 2
+        assert rimp_json["workforce"]["senior"]["fte_count"] == 1.0
+        assert rimp_json["workforce"]["regular"]["fte_count"] == 0.8
+        assert any(t["name"] == "New Sovereign Cloud Squad" for t in rimp_json["teams"])
+
+        # Import customership referencing Matti by person name & new squad by team name
+        cust_by_name_csv = (
+            "name,budget_type,monthly_budget,complexity_tier,preferred_team,mandatory_people\n"
+            "GovCloud Sovereign,monetary,32000,5,New Sovereign Cloud Squad,Matti Meikäläinen\n"
+        )
+        r_cimp2 = client.post(
+            f"/api/scenarios/{clone_id}/import/csv?replace=true",
+            files={"file": ("accounts.csv", cust_by_name_csv.encode("utf-8"), "text/csv")},
+        )
+        assert r_cimp2.status_code == 200
+        matti_id = rimp_json["roster"][0]["id"]
+        assert matti_id in r_cimp2.json()["customerships"][0]["mandatory_member_ids"]
+
         r_del = client.delete(f"/api/scenarios/{clone_id}")
         assert r_del.status_code == 200
 

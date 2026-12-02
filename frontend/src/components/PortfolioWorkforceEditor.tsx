@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Lock, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Plus, Trash2, Upload } from 'lucide-react';
 import type {
   BudgetType,
   ContractType,
@@ -11,6 +11,7 @@ import type {
 interface Props {
   scenario: ScenarioConfig;
   onChange: (next: ScenarioConfig) => void;
+  onOpenImport?: () => void;
 }
 
 const DEFAULT_FACTORS = (tier: number) => ({
@@ -20,7 +21,7 @@ const DEFAULT_FACTORS = (tier: number) => ({
   sla_criticality: tier,
 });
 
-export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange }) => {
+export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, onOpenImport }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newSkillKey, setNewSkillKey] = useState('');
   const [newSkillWeight, setNewSkillWeight] = useState(0.8);
@@ -263,9 +264,16 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange }
               Click the chevron on any customership to tune its 4 complexity sub-factors, weighted skill demand, and mandatory selected people
             </p>
           </div>
-          <button className="btn btn-primary" onClick={addCustomership}>
-            <Plus size={14} /> Add Customership
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {onOpenImport && (
+              <button className="btn" onClick={onOpenImport}>
+                <Upload size={14} /> Import CSV
+              </button>
+            )}
+            <button className="btn btn-primary" onClick={addCustomership}>
+              <Plus size={14} /> Add Customership
+            </button>
+          </div>
         </div>
 
         <div className="table-wrap">

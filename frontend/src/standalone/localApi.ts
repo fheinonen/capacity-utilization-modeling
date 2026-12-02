@@ -6,10 +6,13 @@ import type {
   Customership,
   MethodologyDoc,
   ModelParameters,
+  RoleTier,
   RosterAssignmentResponse,
+  RosterMember,
   ScenarioConfig,
   ScenarioSummary,
   TeamBalanceResponse,
+  TeamConfig,
   WhatIfRequest,
   WhatIfResponse,
 } from '../types/models';
@@ -23,6 +26,7 @@ import { buildExcelWorkbookLocal } from './excelExport';
 import { getMethodologyDocs, getSeedScenarios, presetParameters } from './seedData';
 
 const STORAGE_KEY = 'cloud_capacity_modeler_scenarios_v1';
+const TEAM_PALETTE = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
 
 function loadAll(): ScenarioConfig[] {
   try {
@@ -47,7 +51,13 @@ function saveAll(scenarios: ScenarioConfig[]): void {
   }
 }
 
-function parseCsvLine(line: string): string[] {
+function detectDelimiter(headerLine: string): string {
+  const semi = (headerLine.match(/;/g) || []).length;
+  const comma = (headerLine.match(/,/g) || []).length;
+  return semi > comma ? ';' : ',';
+}
+
+function parseCsvLine(line: string, delim: string): string[] {
   const cells: string[] = [];
   let cur = '';
   let inQuotes = false;
@@ -60,7 +70,7 @@ function parseCsvLine(line: string): string[] {
       } else {
         inQuotes = !inQuotes;
       }
-    } else if (ch === ',' && !inQuotes) {
+    } else if (ch === delim && !inQuotes) {
       cells.push(cur);
       cur = '';
     } else {
@@ -71,16 +81,58 @@ function parseCsvLine(line: string): string[] {
   return cells;
 }
 
+function parseNum(raw: string, fallback: number): number {
+  let cleaned = (raw || '').trim().replace(/[%€$\s]/g, '');
+  if (!cleaned) return fallback;
+  if (cleaned.includes(',') && !cleaned.includes('.')) cleaned = cleaned.replace(',', '.');
+  const v = Number(cleaned);
+  if (!Number.isFinite(v)) return fallback;
+  if ((raw || '').includes('%') && v > 1) return v / 100;
+  return v;
+}
+
 function parseSkillWeights(raw: string): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const part of (raw || '').split(';')) {
+  const sep = (raw || '').includes('|') ? '|' : ';';
+  for (const part of (raw || '').split(sep)) {
     const item = part.trim();
     if (!item) continue;
     const [k, v] = item.split(':');
-    const val = v ? parseFloat(v) : 1;
-    out[k.trim()] = Number.isFinite(val) ? Math.max(0.1, Math.min(1, val)) : 1;
+    const val = v ? parseNum(v, 0.85) : 0.85;
+    out[k.trim()] = Math.max(0.1, Math.min(1, val));
   }
   return out;
+}
+
+function resolveOrCreateTeam(scen: ScenarioConfig, rawTeam: string): string | null {
+  const ref = (rawTeam || '').trim();
+  if (!ref) return null;
+  const low = ref.toLowerCase();
+  const existing = scen.teams.find((t) => t.id.toLowerCase() === low || t.name.toLowerCase() === low);
+  if (existing) return existing.id;
+  const fresh: TeamConfig = {
+    id: `team-${Math.random().toString(36).slice(2, 8)}`,
+    name: ref,
+    description: 'Imported from CSV',
+    color: TEAM_PALETTE[scen.teams.length % TEAM_PALETTE.length],
+    target_senior_ratio: 0.35,
+    target_skill_weights: { AWS: 0.85, Kubernetes: 0.8, 'Terraform / IaC': 0.8 },
+  };
+  scen.teams.push(fresh);
+  return fresh.id;
+}
+
+function resolveMandatoryMembers(scen: ScenarioConfig, raw: string): string[] {
+  const sep = (raw || '').includes('|') ? '|' : ';';
+  const out: string[] = [];
+  for (const token of (raw || '').split(sep)) {
+    const t = token.trim();
+    if (!t) continue;
+    const low = t.toLowerCase();
+    const match = scen.roster.find((m) => m.id.toLowerCase() === low || m.name.toLowerCase() === low);
+    out.push(match ? match.id : t);
+  }
+  return Array.from(new Set(out));
 }
 
 export const localApi = {
@@ -151,48 +203,111 @@ export const localApi = {
   importScenarioJson: async (scenario: ScenarioConfig): Promise<ScenarioConfig> =>
     localApi.createScenario(scenario),
 
+  importRosterCsv: async (
+    id: string,
+    file: File,
+    replace = false,
+    syncPools = true,
+  ): Promise<ScenarioConfig> => {
+    const scen = await localApi.getScenario(id);
+    const text = await file.text();
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (lines.length < 2) throw new Error('CSV must include a header row and at least one person');
+    const delim = detectDelimiter(lines[0]);
+    const headers = parseCsvLine(lines[0], delim).map((h) => h.trim().toLowerCase());
+    const imported: RosterMember[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const vals = parseCsvLine(lines[i], delim);
+      const row: Record<string, string> = {};
+      headers.forEach((h, idx) => (row[h] = (vals[idx] ?? '').trim()));
+      const name = row.name || row.person || row.employee || '';
+      if (!name) continue;
+      const roleRaw = (row.role || row.seniority || 'regular').toLowerCase();
+      const role: RoleTier = /^(sen|sr|lead|prin)/.test(roleRaw) ? 'senior' : 'regular';
+      const teamId = resolveOrCreateTeam(scen, row.team || row.team_id || row.squad || '');
+      let fte = parseNum(row.fte || '1', 1);
+      if (fte > 1) fte /= 100;
+      fte = Math.max(0.2, Math.min(1, Math.round(fte * 100) / 100));
+      const maxAccts = Math.max(1, Math.min(10, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '3', 3))));
+      const sw = parseSkillWeights(row.skill_weights || row.skills || '');
+      const ptoRaw = row.pto_pct_override || row.pto || '';
+      const ptoVal = ptoRaw ? Math.max(0, Math.min(0.5, parseNum(ptoRaw, 0.12))) : null;
+
+      imported.push({
+        id: row.id || `emp-${Math.random().toString(36).slice(2, 8)}`,
+        name,
+        role,
+        team_id: teamId,
+        fte,
+        skills: Object.keys(sw),
+        skill_weights: sw,
+        max_concurrent_accounts: maxAccts,
+        pto_pct_override: ptoVal,
+        active: !['false', '0', 'no'].includes((row.active || 'true').toLowerCase()),
+      });
+    }
+    if (!imported.length) throw new Error("No valid people rows found in CSV (requires a 'name' column)");
+    scen.roster = replace ? imported : [...scen.roster, ...imported];
+    if (syncPools) {
+      const activeR = scen.roster.filter((m) => m.active);
+      const sFte = activeR.filter((m) => m.role === 'senior').reduce((a, m) => a + m.fte, 0);
+      const rFte = activeR.filter((m) => m.role === 'regular').reduce((a, m) => a + m.fte, 0);
+      if (sFte > 0) scen.workforce.senior.fte_count = Math.round(sFte * 100) / 100;
+      if (rFte > 0) scen.workforce.regular.fte_count = Math.round(rFte * 100) / 100;
+    }
+    return localApi.updateScenario(id, scen);
+  },
+
   importCustomershipsCsv: async (id: string, file: File, replace = false): Promise<ScenarioConfig> => {
     const scen = await localApi.getScenario(id);
     const text = await file.text();
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV must include header row and at least one customership');
-    const headers = parseCsvLine(lines[0]).map((h) => h.trim());
+    const delim = detectDelimiter(lines[0]);
+    const headers = parseCsvLine(lines[0], delim).map((h) => h.trim().toLowerCase());
     const imported: Customership[] = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const vals = parseCsvLine(lines[i]);
+      const vals = parseCsvLine(lines[i], delim);
       const row: Record<string, string> = {};
       headers.forEach((h, idx) => (row[h] = (vals[idx] ?? '').trim()));
-      if (!row.name) continue;
-      const tier = Math.max(1, Math.min(5, Math.round(Number(row.complexity_tier) || 3)));
-      const sw = parseSkillWeights(row.required_skill_weights || '');
-      const mand = (row.mandatory_member_ids || '').split(';').map((s) => s.trim()).filter(Boolean);
+      const name = row.name || row.customership || row.customer || row.account || '';
+      if (!name) continue;
+      const tier = Math.max(1, Math.min(5, Math.round(parseNum(row.complexity_tier || row.complexity || '3', 3))));
+      const sw = parseSkillWeights(row.required_skill_weights || row.skills || '');
+      const teamId = resolveOrCreateTeam(scen, row.preferred_team_id || row.preferred_team || row.team || '');
+      const mand = resolveMandatoryMembers(scen, row.mandatory_member_ids || row.mandatory_people || row.mandatory || '');
+      const bTypeRaw = (row.budget_type || 'monetary').toLowerCase();
+      const cTypeRaw = (row.contract_type || 'retainer').toLowerCase();
+
       imported.push({
         id: row.id || `cust-${Math.random().toString(36).slice(2, 8)}`,
-        name: row.name,
+        name,
         segment: row.segment || 'Cloud Platform',
-        budget_type: (row.budget_type === 'hours' ? 'hours' : 'monetary') as BudgetType,
-        contract_type: (['retainer', 'fixed_fee', 'tm_cap'].includes(row.contract_type) ? row.contract_type : 'retainer') as ContractType,
-        monthly_budget: Math.max(1, Number(row.monthly_budget) || 20000),
+        budget_type: (bTypeRaw.startsWith('h') ? 'hours' : 'monetary') as BudgetType,
+        contract_type: (['retainer', 'fixed_fee', 'tm_cap'].includes(cTypeRaw) ? cTypeRaw : 'retainer') as ContractType,
+        monthly_budget: Math.max(1, parseNum(row.monthly_budget || row.budget || '20000', 20000)),
         complexity_tier: tier,
         complexity_factors: {
-          technical_difficulty: Number(row.technical_difficulty) || tier,
-          scope_uncertainty: Number(row.scope_uncertainty) || tier,
-          stakeholder_overhead: Number(row.stakeholder_overhead) || tier,
-          sla_criticality: Number(row.sla_criticality) || tier,
+          technical_difficulty: Math.max(1, Math.min(5, parseNum(row.technical_difficulty || '', tier))),
+          scope_uncertainty: Math.max(1, Math.min(5, parseNum(row.scope_uncertainty || '', tier))),
+          stakeholder_overhead: Math.max(1, Math.min(5, parseNum(row.stakeholder_overhead || '', tier))),
+          sla_criticality: Math.max(1, Math.min(5, parseNum(row.sla_criticality || '', tier))),
         },
-        is_ongoing: row.is_ongoing !== 'false',
-        start_month: Number(row.start_month) || 1,
-        end_month: Number(row.end_month) || scen.horizon_months,
-        ramp_months: Number(row.ramp_months) || 0,
-        priority: Number(row.priority) || 2.0,
-        preferred_team_id: row.preferred_team_id || null,
+        is_ongoing: !['false', '0', 'no'].includes((row.is_ongoing || 'true').toLowerCase()),
+        start_month: Math.max(1, Math.round(parseNum(row.start_month || '1', 1))),
+        end_month: Math.max(1, Math.round(parseNum(row.end_month || String(scen.horizon_months), scen.horizon_months))),
+        ramp_months: Math.max(0, Math.min(6, Math.round(parseNum(row.ramp_months || '0', 0)))),
+        priority: Math.max(0.1, Math.min(5, parseNum(row.priority || '2.5', 2.5))),
+        preferred_team_id: teamId,
         required_skills: Object.keys(sw),
         required_skill_weights: sw,
         mandatory_member_ids: mand,
-        active: row.active !== 'false',
+        active: !['false', '0', 'no'].includes((row.active || 'true').toLowerCase()),
       });
     }
+    if (!imported.length) throw new Error("No valid customership rows found in CSV (requires a 'name' column)");
     scen.customerships = replace ? imported : [...scen.customerships, ...imported];
     return localApi.updateScenario(id, scen);
   },

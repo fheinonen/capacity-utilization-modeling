@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from './api/client';
 import { ComparisonDashboard } from './components/ComparisonDashboard';
+import { CsvImportModal, type CsvImportTab } from './components/CsvImportModal';
 import { MethodologyDrawer } from './components/MethodologyDrawer';
 import { PortfolioWorkforceEditor } from './components/PortfolioWorkforceEditor';
 import { ResearchChartsView } from './components/ResearchChartsView';
@@ -39,6 +40,8 @@ export function App() {
   const [selectedModelId, setSelectedModelId] = useState<string>('deterministic');
   const [advancedMode, setAdvancedMode] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importInitialTab, setImportInitialTab] = useState<CsvImportTab>('people');
 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,7 +50,10 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const csvInputRef = useRef<HTMLInputElement | null>(null);
+  const openImportModal = (tab: CsvImportTab) => {
+    setImportInitialTab(tab);
+    setImportModalOpen(true);
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -188,19 +194,16 @@ export function App() {
     handleUpdateScenario({ ...scenario, calculation_mode: mode });
   };
 
-  const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !scenario) return;
+  const handleCsvImported = async (updated: ScenarioConfig, message: string) => {
+    setScenario(updated);
+    setDirty(false);
     try {
-      const updated = await api.importCustomershipsCsv(scenario.id, file, false);
-      setScenario(updated);
-      setDirty(false);
-      showToast(`Imported accounts from ${file.name}`);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      e.target.value = '';
+      const list = await api.listScenarios();
+      setSummaries(list);
+    } catch {
+      // non-fatal summary refresh
     }
+    showToast(message);
   };
 
   const handleApplyParetoStaffing = (seniorFte: number, regularFte: number) => {
@@ -268,16 +271,15 @@ export function App() {
             <Copy size={14} /> Clone
           </button>
 
-          <button className="btn btn-dark" onClick={() => csvInputRef.current?.click()} disabled={!scenario} title="Import accounts from CSV">
-            <Upload size={14} /> Import
+          <button
+            id="btn-import-csv"
+            className="btn btn-dark"
+            onClick={() => openImportModal(activeTab === 'teams' ? 'people' : 'customerships')}
+            disabled={!scenario}
+            title="Import People or Customerships from CSV"
+          >
+            <Upload size={14} /> Import CSV
           </button>
-          <input
-            ref={csvInputRef}
-            type="file"
-            accept=".csv"
-            style={{ display: 'none' }}
-            onChange={handleImportCsv}
-          />
         </div>
       </header>
 
@@ -373,7 +375,11 @@ export function App() {
             )}
 
             {activeTab === 'portfolio' && (
-              <PortfolioWorkforceEditor scenario={scenario} onChange={handleUpdateScenario} />
+              <PortfolioWorkforceEditor
+                scenario={scenario}
+                onChange={handleUpdateScenario}
+                onOpenImport={() => openImportModal('customerships')}
+              />
             )}
 
             {activeTab === 'teams' && (
@@ -381,6 +387,7 @@ export function App() {
                 scenario={scenario}
                 onChange={handleUpdateScenario}
                 onToast={showToast}
+                onOpenImport={() => openImportModal('people')}
               />
             )}
 
@@ -397,14 +404,23 @@ export function App() {
       </main>
 
       {scenario && (
-        <MethodologyDrawer
-          open={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
-          parameters={scenario.parameters}
-          methodology={methodology}
-          onSelectPreset={handleSelectPreset}
-          onChangeParameters={(params) => handleUpdateScenario({ ...scenario, parameters: params })}
-        />
+        <>
+          <MethodologyDrawer
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            parameters={scenario.parameters}
+            methodology={methodology}
+            onSelectPreset={handleSelectPreset}
+            onChangeParameters={(params) => handleUpdateScenario({ ...scenario, parameters: params })}
+          />
+          <CsvImportModal
+            open={importModalOpen}
+            initialTab={importInitialTab}
+            scenario={scenario}
+            onClose={() => setImportModalOpen(false)}
+            onImported={handleCsvImported}
+          />
+        </>
       )}
 
       {toast && <div className="banner-toast">{toast}</div>}

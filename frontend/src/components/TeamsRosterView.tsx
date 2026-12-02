@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Lock, Plus, Scale, Trash2, Users } from 'lucide-react';
+import { Check, Lock, Plus, Scale, Trash2, Upload, Users } from 'lucide-react';
 import { api } from '../api/client';
 import type {
   RoleTier,
@@ -15,11 +15,12 @@ interface Props {
   scenario: ScenarioConfig;
   onChange: (next: ScenarioConfig) => void;
   onToast: (msg: string) => void;
+  onOpenImport?: () => void;
 }
 
 const TEAM_COLORS = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
 
-export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }) => {
+export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, onOpenImport }) => {
   const [month, setMonth] = useState(Math.min(3, scenario.horizon_months));
   const [rosterResult, setRosterResult] = useState<RosterAssignmentResponse | null>(null);
   const [balancePreview, setBalancePreview] = useState<TeamBalanceResponse | null>(null);
@@ -444,9 +445,16 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }
               Edit each person&apos;s team, role, FTE, max concurrent accounts, and continuous 0.1–1.0 skill weights
             </p>
           </div>
-          <button className="btn btn-sm" onClick={addMember}>
-            <Plus size={13} /> Add Person
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {onOpenImport && (
+              <button className="btn btn-sm" onClick={onOpenImport}>
+                <Upload size={13} /> Import People CSV
+              </button>
+            )}
+            <button className="btn btn-sm" onClick={addMember}>
+              <Plus size={13} /> Add Person
+            </button>
+          </div>
         </div>
 
         <div className="table-wrap">

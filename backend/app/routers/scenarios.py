@@ -20,8 +20,11 @@ from app.models.domain import (
     ComplexityFactors,
     ContractType,
     Customership,
+    RoleTier,
+    RosterMember,
     ScenarioConfig,
     ScenarioSummary,
+    TeamConfig,
 )
 
 router = APIRouter(prefix="/api/scenarios", tags=["scenarios"])
@@ -242,21 +245,204 @@ def export_customerships_csv(scenario_id: str, session: Session = Depends(get_se
     )
 
 
+ROSTER_CSV_FIELDS = [
+    "id",
+    "name",
+    "role",
+    "team",
+    "fte",
+    "max_concurrent_accounts",
+    "skill_weights",
+    "pto_pct_override",
+    "active",
+]
+
+TEAM_PALETTE = ["#0F6E6E", "#2E5A88", "#B86B1A", "#278759", "#9A3F38"]
+
+
+def _detect_csv_delimiter(text: str) -> str:
+    first_line = next((line for line in text.splitlines() if line.strip()), "")
+    if first_line.count(";") > first_line.count(","):
+        return ";"
+    return ","
+
+
+def _norm_row(row: dict) -> dict[str, str]:
+    return {(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if k is not None}
+
+
+def _parse_float(raw: str, default: float) -> float:
+    cleaned = (raw or "").strip().replace("%", "").replace("€", "").replace("$", "").replace(" ", "")
+    if not cleaned:
+        return default
+    # Handle European decimal comma when no dot is present
+    if "," in cleaned and "." not in cleaned:
+        cleaned = cleaned.replace(",", ".")
+    try:
+        val = float(cleaned)
+        if "%" in (raw or "") and val > 1.0:
+            return val / 100.0
+        return val
+    except ValueError:
+        return default
+
+
 def _parse_skill_weights(raw: str) -> dict[str, float]:
     out: dict[str, float] = {}
-    for item in (raw or "").split(";"):
+    # Support both ';' and '|' as multi-skill separators (avoids conflict with ';' CSV delimiter)
+    sep = "|" if "|" in (raw or "") else ";"
+    for item in (raw or "").split(sep):
         item = item.strip()
         if not item:
             continue
         if ":" in item:
             k, v = item.split(":", 1)
-            try:
-                out[k.strip()] = max(0.1, min(1.0, float(v.strip())))
-            except ValueError:
-                out[k.strip()] = 1.0
+            out[k.strip()] = max(0.1, min(1.0, _parse_float(v, 0.85)))
         else:
-            out[item] = 1.0
+            out[item] = 0.85
     return out
+
+
+def _resolve_or_create_team(scen: ScenarioConfig, raw_team: str) -> str | None:
+    ref = (raw_team or "").strip()
+    if not ref:
+        return None
+    low = ref.lower()
+    for t in scen.teams:
+        if t.id.lower() == low or t.name.lower() == low:
+            return t.id
+    # Auto-create team if a new team name was provided in CSV
+    new_team = TeamConfig(
+        id=f"team-{uuid4().hex[:6]}",
+        name=ref,
+        description="Imported from CSV",
+        color=TEAM_PALETTE[len(scen.teams) % len(TEAM_PALETTE)],
+        target_senior_ratio=0.35,
+        target_skill_weights={"AWS": 0.85, "Kubernetes": 0.8, "Terraform / IaC": 0.8},
+    )
+    scen.teams.append(new_team)
+    return new_team.id
+
+
+def _resolve_mandatory_members(scen: ScenarioConfig, raw: str) -> list[str]:
+    sep = "|" if "|" in (raw or "") else ";"
+    out: list[str] = []
+    for token in (raw or "").split(sep):
+        t = token.strip()
+        if not t:
+            continue
+        low = t.lower()
+        matched = next((m.id for m in scen.roster if m.id.lower() == low or m.name.lower() == low), None)
+        out.append(matched or t)
+    return list(dict.fromkeys(out))
+
+
+@router.get("/{scenario_id}/export/roster-csv", response_class=PlainTextResponse)
+def export_roster_csv(scenario_id: str, session: Session = Depends(get_session)) -> PlainTextResponse:
+    scen = get_scenario(scenario_id, session)
+    team_name = {t.id: t.name for t in scen.teams}
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=ROSTER_CSV_FIELDS)
+    writer.writeheader()
+    for m in scen.roster:
+        sk_str = ";".join(f"{k}:{v}" for k, v in m.skill_weights.items())
+        writer.writerow(
+            {
+                "id": m.id,
+                "name": m.name,
+                "role": m.role.value,
+                "team": team_name.get(m.team_id or "", m.team_id or ""),
+                "fte": m.fte,
+                "max_concurrent_accounts": m.max_concurrent_accounts,
+                "skill_weights": sk_str,
+                "pto_pct_override": "" if m.pto_pct_override is None else m.pto_pct_override,
+                "active": str(m.active).lower(),
+            }
+        )
+    return PlainTextResponse(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{scen.id}_people.csv"'},
+    )
+
+
+@router.post("/{scenario_id}/import/roster-csv", response_model=ScenarioConfig)
+async def import_roster_csv(
+    scenario_id: str,
+    replace: bool = Query(default=False),
+    sync_pools: bool = Query(default=True),
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> ScenarioConfig:
+    rec = session.get(ScenarioRecord, scenario_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail=f"Scenario '{scenario_id}' not found")
+    scen = _record_to_scenario(rec)
+    raw_bytes = await file.read()
+    text = raw_bytes.decode("utf-8-sig")
+    delim = _detect_csv_delimiter(text)
+    reader = csv.DictReader(io.StringIO(text), delimiter=delim)
+
+    imported: list[RosterMember] = []
+    for raw_row in reader:
+        row = _norm_row(raw_row)
+        name = row.get("name") or row.get("person") or row.get("employee") or ""
+        if not name:
+            continue
+        role_raw = (row.get("role") or row.get("seniority") or "regular").lower()
+        role = RoleTier.SENIOR if role_raw.startswith(("sen", "sr", "lead", "prin")) else RoleTier.REGULAR
+        team_raw = row.get("team") or row.get("team_id") or row.get("squad") or ""
+        team_id = _resolve_or_create_team(scen, team_raw)
+
+        fte_val = _parse_float(row.get("fte") or "1.0", 1.0)
+        if fte_val > 1.0:
+            fte_val = fte_val / 100.0
+        fte_val = max(0.2, min(1.0, fte_val))
+
+        max_accts = max(1, min(10, int(round(_parse_float(row.get("max_concurrent_accounts") or row.get("max_accounts") or "3", 3.0)))))
+        skills_raw = row.get("skill_weights") or row.get("skills") or ""
+        sw = _parse_skill_weights(skills_raw)
+
+        pto_raw = row.get("pto_pct_override") or row.get("pto") or ""
+        pto_override = None
+        if pto_raw:
+            p = _parse_float(pto_raw, 0.12)
+            pto_override = max(0.0, min(0.5, p / 100.0 if p > 1.0 else p))
+
+        imported.append(
+            RosterMember(
+                id=row.get("id") or f"emp-{uuid4().hex[:8]}",
+                name=name,
+                role=role,
+                team_id=team_id,
+                fte=round(fte_val, 2),
+                skills=list(sw.keys()),
+                skill_weights=sw,
+                max_concurrent_accounts=max_accts,
+                pto_pct_override=pto_override,
+                active=(row.get("active") or "true").lower() not in ("false", "0", "no"),
+            )
+        )
+
+    if not imported:
+        raise HTTPException(status_code=400, detail="No valid people rows found in CSV (requires a 'name' column)")
+
+    scen.roster = imported if replace else [*scen.roster, *imported]
+
+    if sync_pools:
+        active_roster = [m for m in scen.roster if m.active]
+        s_fte = sum(m.fte for m in active_roster if m.role == RoleTier.SENIOR)
+        r_fte = sum(m.fte for m in active_roster if m.role == RoleTier.REGULAR)
+        if s_fte > 0:
+            scen.workforce.senior.fte_count = round(s_fte, 2)
+        if r_fte > 0:
+            scen.workforce.regular.fte_count = round(r_fte, 2)
+
+    rec = _scenario_to_record(scen, existing=rec)
+    session.add(rec)
+    session.commit()
+    session.refresh(rec)
+    return _record_to_scenario(rec)
 
 
 @router.post("/{scenario_id}/import/csv", response_model=ScenarioConfig)
@@ -272,51 +458,60 @@ async def import_customerships_csv(
     scen = _record_to_scenario(rec)
     raw_bytes = await file.read()
     text = raw_bytes.decode("utf-8-sig")
-    reader = csv.DictReader(io.StringIO(text))
+    delim = _detect_csv_delimiter(text)
+    reader = csv.DictReader(io.StringIO(text), delimiter=delim)
 
     imported: list[Customership] = []
-    for row in reader:
-        name = (row.get("name") or "").strip()
+    for raw_row in reader:
+        row = _norm_row(raw_row)
+        name = row.get("name") or row.get("customership") or row.get("customer") or row.get("account") or ""
         if not name:
             continue
-        tier = int(float(row.get("complexity_tier") or 3))
+        tier = max(1, min(5, int(round(_parse_float(row.get("complexity_tier") or row.get("complexity") or "3", 3.0)))))
         factors = ComplexityFactors(
-            technical_difficulty=float(row.get("technical_difficulty") or tier),
-            scope_uncertainty=float(row.get("scope_uncertainty") or tier),
-            stakeholder_overhead=float(row.get("stakeholder_overhead") or tier),
-            sla_criticality=float(row.get("sla_criticality") or tier),
+            technical_difficulty=max(1.0, min(5.0, _parse_float(row.get("technical_difficulty") or "", float(tier)))),
+            scope_uncertainty=max(1.0, min(5.0, _parse_float(row.get("scope_uncertainty") or "", float(tier)))),
+            stakeholder_overhead=max(1.0, min(5.0, _parse_float(row.get("stakeholder_overhead") or "", float(tier)))),
+            sla_criticality=max(1.0, min(5.0, _parse_float(row.get("sla_criticality") or "", float(tier)))),
         )
-        b_type_raw = (row.get("budget_type") or "monetary").strip().lower()
-        c_type_raw = (row.get("contract_type") or "retainer").strip().lower()
-        mand_ids = [s.strip() for s in (row.get("mandatory_member_ids") or "").split(";") if s.strip()]
+        b_type_raw = (row.get("budget_type") or "monetary").lower()
+        c_type_raw = (row.get("contract_type") or "retainer").lower()
+        budget_val = max(1.0, _parse_float(row.get("monthly_budget") or row.get("budget") or "20000", 20000.0))
+
+        pref_team_raw = row.get("preferred_team_id") or row.get("preferred_team") or row.get("team") or ""
+        pref_team_id = _resolve_or_create_team(scen, pref_team_raw)
+        mand_raw = row.get("mandatory_member_ids") or row.get("mandatory_people") or row.get("mandatory") or ""
+        mand_ids = _resolve_mandatory_members(scen, mand_raw)
+        skills_raw = row.get("required_skill_weights") or row.get("skills") or ""
+
         imported.append(
             Customership(
-                id=(row.get("id") or "").strip() or f"cust-{uuid4().hex[:8]}",
+                id=row.get("id") or f"cust-{uuid4().hex[:8]}",
                 name=name,
-                segment=(row.get("segment") or "General").strip(),
-                budget_type=BudgetType(b_type_raw) if b_type_raw in ("monetary", "hours") else BudgetType.MONETARY,
+                segment=row.get("segment") or "Cloud Platform",
+                budget_type=BudgetType.HOURS if b_type_raw.startswith("h") else BudgetType.MONETARY,
                 contract_type=(
                     ContractType(c_type_raw)
                     if c_type_raw in ("retainer", "fixed_fee", "tm_cap")
                     else ContractType.RETAINER
                 ),
-                monthly_budget=max(1.0, float(row.get("monthly_budget") or 10000.0)),
-                complexity_tier=max(1, min(5, tier)),
+                monthly_budget=budget_val,
+                complexity_tier=tier,
                 complexity_factors=factors,
-                is_ongoing=(row.get("is_ongoing") or "true").strip().lower() != "false",
-                start_month=int(float(row.get("start_month") or 1)),
-                end_month=int(float(row.get("end_month") or scen.horizon_months)),
-                ramp_months=int(float(row.get("ramp_months") or 0)),
-                priority=float(row.get("priority") or 1.0),
-                preferred_team_id=(row.get("preferred_team_id") or "").strip() or None,
-                required_skill_weights=_parse_skill_weights(row.get("required_skill_weights") or ""),
+                is_ongoing=(row.get("is_ongoing") or "true").lower() not in ("false", "0", "no"),
+                start_month=max(1, int(round(_parse_float(row.get("start_month") or "1", 1.0)))),
+                end_month=max(1, int(round(_parse_float(row.get("end_month") or str(scen.horizon_months), float(scen.horizon_months))))),
+                ramp_months=max(0, min(6, int(round(_parse_float(row.get("ramp_months") or "0", 0.0))))),
+                priority=max(0.1, min(5.0, _parse_float(row.get("priority") or "2.5", 2.5))),
+                preferred_team_id=pref_team_id,
+                required_skill_weights=_parse_skill_weights(skills_raw),
                 mandatory_member_ids=mand_ids,
-                active=(row.get("active") or "true").strip().lower() != "false",
+                active=(row.get("active") or "true").lower() not in ("false", "0", "no"),
             )
         )
 
     if not imported:
-        raise HTTPException(status_code=400, detail="No valid customership rows found in CSV")
+        raise HTTPException(status_code=400, detail="No valid customership rows found in CSV (requires a 'name' column)")
 
     scen.customerships = imported if replace else [*scen.customerships, *imported]
     rec = _scenario_to_record(scen, existing=rec)

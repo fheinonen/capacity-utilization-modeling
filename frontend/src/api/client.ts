@@ -60,6 +60,23 @@ const remoteApi = {
       method: 'POST',
       body: JSON.stringify(scenario),
     }),
+  importRosterCsv: async (
+    id: string,
+    file: File,
+    replace = false,
+    syncPools = true,
+  ): Promise<ScenarioConfig> => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(
+      `${API_BASE}/api/scenarios/${encodeURIComponent(id)}/import/roster-csv?replace=${replace}&sync_pools=${syncPools}`,
+      { method: 'POST', body: form },
+    );
+    if (!res.ok) {
+      throw new Error(`People CSV import failed (${res.status}): ${await res.text()}`);
+    }
+    return res.json() as Promise<ScenarioConfig>;
+  },
   importCustomershipsCsv: async (id: string, file: File, replace = false): Promise<ScenarioConfig> => {
     const form = new FormData();
     form.append('file', file);
