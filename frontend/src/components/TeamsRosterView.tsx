@@ -1,0 +1,662 @@
+import React, { useEffect, useState } from 'react';
+import { Check, Lock, Plus, RefreshCw, Scale, Trash2, Users } from 'lucide-react';
+import { api } from '../api/client';
+import type {
+  RoleTier,
+  RosterAssignmentResponse,
+  RosterMember,
+  ScenarioConfig,
+  TeamBalanceResponse,
+  TeamConfig,
+} from '../types/models';
+import { fmtNum, fmtPct, utilColor } from './FormatUtils';
+
+interface Props {
+  scenario: ScenarioConfig;
+  onChange: (next: ScenarioConfig) => void;
+  onToast: (msg: string) => void;
+}
+
+const TEAM_COLORS = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
+
+export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }) => {
+  const [month, setMonth] = useState(Math.min(3, scenario.horizon_months));
+  const [rosterResult, setRosterResult] = useState<RosterAssignmentResponse | null>(null);
+  const [balancePreview, setBalancePreview] = useState<TeamBalanceResponse | null>(null);
+  const [loadingRoster, setLoadingRoster] = useState(false);
+  const [loadingBalance, setLoadingBalance] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [newSkillName, setNewSkillName] = useState('');
+  const [newSkillScore, setNewSkillScore] = useState(0.8);
+
+  const runRosterOptimizer = async () => {
+    setLoadingRoster(true);
+    try {
+      const res = await api.optimizeRoster(scenario, month);
+      setRosterResult(res);
+    } catch (err: any) {
+      onToast(`Roster optimizer error: ${err.message}`);
+    } finally {
+      setLoadingRoster(false);
+    }
+  };
+
+  useEffect(() => {
+    runRosterOptimizer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scenario.id, scenario.teams, scenario.roster, scenario.customerships, month]);
+
+  const runTeamBalancer = async () => {
+    setLoadingBalance(true);
+    try {
+      const res = await api.balanceTeams(scenario);
+      setBalancePreview(res);
+    } catch (err: any) {
+      onToast(`Team balancer error: ${err.message}`);
+    } finally {
+      setLoadingBalance(false);
+    }
+  };
+
+  const applyTeamBalance = () => {
+    if (!balancePreview) return;
+    const updatedRoster = scenario.roster.map((m) => ({
+      ...m,
+      team_id: balancePreview.proposed_member_teams[m.id] ?? m.team_id,
+    }));
+    onChange({ ...scenario, roster: updatedRoster });
+    setBalancePreview(null);
+    onToast(`Applied MILP balanced teams (avg score ${balancePreview.after_avg_balance_score}/100)`);
+  };
+
+  const addTeam = () => {
+    const idx = scenario.teams.length;
+    const team: TeamConfig = {
+      id: `team-${Math.random().toString(36).slice(2, 8)}`,
+      name: `Delivery Squad ${idx + 1}`,
+      description: 'Cross-functional customer delivery squad',
+      color: TEAM_COLORS[idx % TEAM_COLORS.length],
+      target_senior_ratio: 0.35,
+      target_skill_weights: { Cloud: 0.85, Backend: 0.8, Frontend: 0.7 },
+    };
+    onChange({ ...scenario, teams: [...scenario.teams, team] });
+  };
+
+  const updateTeam = (id: string, patch: Partial<TeamConfig>) => {
+    onChange({
+      ...scenario,
+      teams: scenario.teams.map((t) => (t.id === id ? { ...t, ...patch } : t)),
+    });
+  };
+
+  const removeTeam = (id: string) => {
+    onChange({
+      ...scenario,
+      teams: scenario.teams.filter((t) => t.id !== id),
+      roster: scenario.roster.map((m) => (m.team_id === id ? { ...m, team_id: null } : m)),
+    });
+  };
+
+  const addMember = () => {
+    const fresh: RosterMember = {
+      id: `emp-${Math.random().toString(36).slice(2, 8)}`,
+      name: `Team Member ${scenario.roster.length + 1}`,
+      role: 'regular',
+      team_id: scenario.teams[0]?.id ?? null,
+      fte: 1.0,
+      skills: ['Cloud', 'Backend'],
+      skill_weights: { Cloud: 0.8, Backend: 0.8 },
+      max_concurrent_accounts: 3,
+      active: true,
+    };
+    onChange({ ...scenario, roster: [...scenario.roster, fresh] });
+    setEditingMemberId(fresh.id);
+  };
+
+  const updateMember = (id: string, patch: Partial<RosterMember>) => {
+    onChange({
+      ...scenario,
+      roster: scenario.roster.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+    });
+  };
+
+  const removeMember = (id: string) => {
+    onChange({
+      ...scenario,
+      roster: scenario.roster.filter((m) => m.id !== id),
+      customerships: scenario.customerships.map((c) => ({
+        ...c,
+        mandatory_member_ids: c.mandatory_member_ids.filter((mid) => mid !== id),
+      })),
+    });
+  };
+
+  const teamSummaries = rosterResult?.team_summaries ?? [];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Section 1: Teams & Weighted Skill Balance */}
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Users size={17} color="var(--accent-teal)" />
+              Delivery Teams &amp; Weighted Skill Balance
+            </h2>
+            <p className="panel-subtitle">
+              Track each squad&apos;s Senior/Regular ratio, weighted competency profile, skill gaps, and run the HiGHS MILP rebalancer
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={addTeam}>
+              <Plus size={14} /> Add Team
+            </button>
+            <button className="btn btn-primary" onClick={runTeamBalancer} disabled={loadingBalance}>
+              <Scale size={14} /> {loadingBalance ? 'Balancing…' : 'Auto-Balance Teams (MILP)'}
+            </button>
+          </div>
+        </div>
+
+        {balancePreview && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: '12px 14px',
+              borderRadius: 8,
+              background: 'var(--accent-teal-soft)',
+              border: '1px solid hsla(178, 74%, 25%, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--accent-teal)' }}>
+                MILP Balanced Team Proposal Ready ({balancePreview.solver_status})
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--ink-primary)', marginTop: 2 }}>
+                Avg Team Balance Score: <strong className="mono">{balancePreview.before_avg_balance_score}</strong> →{' '}
+                <strong className="mono" style={{ color: 'var(--accent-green)' }}>
+                  {balancePreview.after_avg_balance_score} / 100
+                </strong>{' '}
+                (optimizing weighted skill coverage, target Senior ratio, and mandatory customer affinity)
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-sm" onClick={() => setBalancePreview(null)}>
+                Dismiss
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={applyTeamBalance}>
+                <Check size={13} /> Apply Team Rebalance
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="three-col">
+          {scenario.teams.map((team) => {
+            const summary = teamSummaries.find((s) => s.team_id === team.id);
+            const score = summary?.overall_balance_score ?? 0;
+            const scoreBadge =
+              score >= 82 ? 'badge badge-green' : score >= 65 ? 'badge badge-amber' : 'badge badge-red';
+            return (
+              <div
+                key={team.id}
+                style={{
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 10,
+                  padding: 14,
+                  background: 'var(--bg-canvas)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        borderRadius: 99,
+                        background: team.color,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <input
+                      className="input"
+                      style={{ fontWeight: 600, height: 28 }}
+                      value={team.name}
+                      onChange={(e) => updateTeam(team.id, { name: e.target.value })}
+                    />
+                  </div>
+                  <span className={scoreBadge}>Balance {fmtNum(score, 0)}/100</span>
+                  <button
+                    className="btn btn-danger btn-sm"
+                    style={{ padding: '3px 6px' }}
+                    onClick={() => removeTeam(team.id)}
+                    title="Delete team"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-secondary)' }}>
+                  <span>
+                    Staff:{' '}
+                    <strong className="mono">
+                      {summary?.senior_fte ?? 0} S / {summary?.regular_fte ?? 0} R
+                    </strong>{' '}
+                    ({fmtPct(summary?.actual_senior_ratio ?? 0, 0)} Senior)
+                  </span>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    Target SR:
+                    <input
+                      type="number"
+                      min="10"
+                      max="85"
+                      step="5"
+                      className="input mono"
+                      style={{ width: 54, height: 24, padding: '0 4px' }}
+                      value={Math.round(team.target_senior_ratio * 100)}
+                      onChange={(e) =>
+                        updateTeam(team.id, {
+                          target_senior_ratio: Math.min(0.9, Math.max(0.05, Number(e.target.value) / 100)),
+                        })
+                      }
+                    />
+                    %
+                  </label>
+                </div>
+
+                {summary && (
+                  <>
+                    <div style={{ display: 'flex', gap: 8, fontSize: 11.5 }}>
+                      <span className="badge badge-neutral">
+                        Seniority: {fmtNum(summary.seniority_balance_score, 0)}
+                      </span>
+                      <span className="badge badge-neutral">
+                        Skills: {fmtNum(summary.skill_balance_score, 0)}
+                      </span>
+                      <span className="badge badge-teal">
+                        Eff Load: {fmtPct(summary.utilization.effective_cognitive, 0)}
+                      </span>
+                    </div>
+
+                    {/* Weighted Skill Coverage Bars */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      {Object.entries(summary.weighted_skill_profile).map(([sk, val]) => {
+                        const gap = summary.skill_gaps[sk] ?? 0;
+                        return (
+                          <div key={sk} className="util-row" style={{ gridTemplateColumns: '86px 1fr 44px' }}>
+                            <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>{sk}</span>
+                            <div className="util-track">
+                              <div
+                                className="util-fill"
+                                style={{
+                                  width: `${Math.min(100, val * 100)}%`,
+                                  background: gap > 0.15 ? 'var(--accent-amber)' : team.color,
+                                }}
+                              />
+                            </div>
+                            <span className="mono" style={{ textAlign: 'right', fontSize: 11 }}>
+                              {(val * 100).toFixed(0)}%
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                      Members ({summary.member_names.length}): {summary.member_names.join(', ') || 'None'}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 2: Roster-to-Customership MILP Assignment Results */}
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2 className="panel-title">Optimal Roster-to-Customership MILP Assignment</h2>
+            <p className="panel-subtitle">
+              HiGHS binary MILP enforcing hard mandatory-person pins, weighted skill affinity, team cohesion, and context-switch minimization
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+              Month:
+              <select
+                className="select"
+                style={{ width: 84 }}
+                value={month}
+                onChange={(e) => setMonth(Number(e.target.value))}
+              >
+                {Array.from({ length: scenario.horizon_months }, (_, i) => i + 1).map((m) => (
+                  <option key={m} value={m}>
+                    M{m}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn btn-primary btn-sm" onClick={runRosterOptimizer} disabled={loadingRoster}>
+              <RefreshCw size={13} /> {loadingRoster ? 'Solving…' : 'Re-Solve MILP'}
+            </button>
+          </div>
+        </div>
+
+        {rosterResult && (
+          <>
+            <div className="kpi-grid" style={{ marginBottom: 16 }}>
+              <div className="kpi-card">
+                <div className="kpi-label">Mandatory Staff Constraints</div>
+                <div className="kpi-value" style={{ color: rosterResult.mandatory_constraints_met === rosterResult.mandatory_constraints_total ? 'var(--accent-green)' : 'var(--accent-red)' }}>
+                  {rosterResult.mandatory_constraints_met} / {rosterResult.mandatory_constraints_total}
+                </div>
+                <div className="kpi-sub">Selected customer-specific people pinned</div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Weighted Skill Coverage</div>
+                <div className="kpi-value" style={{ color: 'var(--accent-teal)' }}>
+                  {fmtPct(rosterResult.avg_skill_coverage)}
+                </div>
+                <div className="kpi-sub">Hour-weighted proficiency across active accounts</div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Context-Switch Overhead</div>
+                <div className="kpi-value">{fmtNum(rosterResult.total_context_switch_hours, 1)}h</div>
+                <div className="kpi-sub">Cross-team assignments: {rosterResult.cross_team_assignments}</div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-label">Unassigned Shortfall</div>
+                <div className="kpi-value" style={{ color: rosterResult.unassigned_hours > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
+                  {fmtNum(rosterResult.unassigned_hours, 1)}h
+                </div>
+                <div className="kpi-sub">Solver: {rosterResult.solver_status}</div>
+              </div>
+            </div>
+
+            {/* Customership Coverage Table with Mandatory Chips */}
+            <h3 style={{ fontSize: 13.5, marginBottom: 8 }}>Customership Staffing Coverage (Month M{rosterResult.month})</h3>
+            <div className="table-wrap" style={{ marginBottom: 20 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Customership</th>
+                    <th>Preferred Team</th>
+                    <th className="num">Senior (Asgn / Req)</th>
+                    <th className="num">Regular (Asgn / Req)</th>
+                    <th className="num">Skill Match</th>
+                    <th>Assigned Named People</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rosterResult.customership_coverage.map((cov) => (
+                    <tr key={cov.customership_id}>
+                      <td style={{ fontWeight: 600 }}>{cov.name}</td>
+                      <td>
+                        <span className="badge badge-neutral">{cov.preferred_team_name}</span>
+                      </td>
+                      <td className="num">
+                        {fmtNum(cov.senior_assigned, 0)}h / {fmtNum(cov.senior_required, 0)}h
+                      </td>
+                      <td className="num">
+                        {fmtNum(cov.regular_assigned, 0)}h / {fmtNum(cov.regular_required, 0)}h
+                      </td>
+                      <td className="num">
+                        <span className={cov.weighted_skill_coverage >= 0.78 ? 'badge badge-green' : 'badge badge-amber'}>
+                          {fmtPct(cov.weighted_skill_coverage, 0)}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                          {cov.assigned_staff.map((st) => (
+                            <span
+                              key={`${cov.customership_id}-${st.member_id}`}
+                              className={st.is_mandatory ? 'mandatory-chip' : 'skill-chip'}
+                              title={`Team: ${st.team_name} · Skill affinity: ${(st.skill_affinity * 100).toFixed(0)}%`}
+                            >
+                              {st.is_mandatory && <Lock size={10} />}
+                              {st.name.split(' ')[0]} ({st.role === 'senior' ? 'S' : 'R'}: {st.hours}h)
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/* Section 3: Editable Roster & Person Skill Weighting */}
+        <div className="panel-header" style={{ marginTop: 8 }}>
+          <div>
+            <h3 className="panel-title">Named Team Roster &amp; Person Skill Weighting</h3>
+            <p className="panel-subtitle">
+              Edit each person&apos;s team, role, FTE, max concurrent accounts, and continuous 0.1–1.0 skill weights
+            </p>
+          </div>
+          <button className="btn btn-sm" onClick={addMember}>
+            <Plus size={13} /> Add Person
+          </button>
+        </div>
+
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Role</th>
+                <th>Team</th>
+                <th className="num">FTE</th>
+                <th className="num">Max Accts</th>
+                <th>Weighted Skills (0.1–1.0)</th>
+                <th className="num">Net / Eff Load</th>
+                <th>Assigned Accounts (M{month})</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {scenario.roster.map((emp) => {
+                const load = rosterResult?.members.find((m) => m.member_id === emp.id);
+                const isEditing = editingMemberId === emp.id;
+                return (
+                  <React.Fragment key={emp.id}>
+                    <tr>
+                      <td style={{ minWidth: 150 }}>
+                        <input
+                          className="input"
+                          value={emp.name}
+                          onChange={(e) => updateMember(emp.id, { name: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          className="select"
+                          style={{ width: 92 }}
+                          value={emp.role}
+                          onChange={(e) => updateMember(emp.id, { role: e.target.value as RoleTier })}
+                        >
+                          <option value="senior">Senior</option>
+                          <option value="regular">Regular</option>
+                        </select>
+                      </td>
+                      <td style={{ minWidth: 145 }}>
+                        <select
+                          className="select"
+                          value={emp.team_id ?? ''}
+                          onChange={(e) => updateMember(emp.id, { team_id: e.target.value || null })}
+                        >
+                          <option value="">Unassigned</option>
+                          {scenario.teams.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td style={{ width: 66 }}>
+                        <input
+                          type="number"
+                          min="0.2"
+                          max="1.0"
+                          step="0.1"
+                          className="input mono"
+                          value={emp.fte}
+                          onChange={(e) => updateMember(emp.id, { fte: Math.min(1, Math.max(0.2, Number(e.target.value) || 1)) })}
+                        />
+                      </td>
+                      <td style={{ width: 68 }}>
+                        <input
+                          type="number"
+                          min="1"
+                          max="8"
+                          className="input mono"
+                          value={emp.max_concurrent_accounts}
+                          onChange={(e) =>
+                            updateMember(emp.id, { max_concurrent_accounts: Math.max(1, Number(e.target.value) || 1) })
+                          }
+                        />
+                      </td>
+                      <td style={{ minWidth: 210 }}>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+                          {Object.entries(emp.skill_weights).map(([sk, w]) => (
+                            <span key={sk} className="skill-chip">
+                              {sk} <strong className="mono">{w.toFixed(2)}</strong>
+                            </span>
+                          ))}
+                          <button
+                            className="btn btn-sm"
+                            style={{ padding: '2px 7px', fontSize: 11 }}
+                            onClick={() => setEditingMemberId(isEditing ? null : emp.id)}
+                          >
+                            {isEditing ? 'Done' : 'Edit Weights'}
+                          </button>
+                        </div>
+                      </td>
+                      <td className="num">
+                        {load ? (
+                          <span>
+                            {fmtPct(load.utilization.net_available, 0)} /{' '}
+                            <strong style={{ color: utilColor(load.utilization.effective_cognitive) }}>
+                              {fmtPct(load.utilization.effective_cognitive, 0)}
+                            </strong>
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td style={{ minWidth: 165 }}>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          {load?.assignments.map((a) => (
+                            <span
+                              key={a.customership_id}
+                              className={a.is_mandatory ? 'mandatory-chip' : 'badge badge-neutral'}
+                            >
+                              {a.is_mandatory && <Lock size={10} />}
+                              {a.customership_name.split(' ')[0]} ({a.hours}h)
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '4px 6px' }}
+                          onClick={() => removeMember(emp.id)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </td>
+                    </tr>
+
+                    {isEditing && (
+                      <tr>
+                        <td colSpan={9} style={{ background: 'var(--bg-canvas)', padding: '12px 16px' }}>
+                          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                            {Object.entries(emp.skill_weights).map(([sk, w]) => (
+                              <div key={sk} style={{ minWidth: 170 }}>
+                                <div className="slider-label">
+                                  <span>{sk}</span>
+                                  <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                    <strong className="mono">{w.toFixed(2)}</strong>
+                                    <button
+                                      className="btn btn-sm"
+                                      style={{ padding: '0 5px', fontSize: 11 }}
+                                      onClick={() => {
+                                        const nw = { ...emp.skill_weights };
+                                        delete nw[sk];
+                                        updateMember(emp.id, { skill_weights: nw, skills: Object.keys(nw) });
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  </span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min="0.1"
+                                  max="1.0"
+                                  step="0.05"
+                                  style={{ width: '100%', accentColor: 'var(--accent-teal)' }}
+                                  value={w}
+                                  onChange={(e) => {
+                                    const nw = { ...emp.skill_weights, [sk]: Number(e.target.value) };
+                                    updateMember(emp.id, { skill_weights: nw, skills: Object.keys(nw) });
+                                  }}
+                                />
+                              </div>
+                            ))}
+                            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                              <input
+                                className="input"
+                                style={{ width: 140 }}
+                                placeholder="Add skill..."
+                                value={newSkillName}
+                                onChange={(e) => setNewSkillName(e.target.value)}
+                              />
+                              <input
+                                type="number"
+                                min="0.1"
+                                max="1.0"
+                                step="0.05"
+                                className="input mono"
+                                style={{ width: 68 }}
+                                value={newSkillScore}
+                                onChange={(e) => setNewSkillScore(Number(e.target.value) || 0.8)}
+                              />
+                              <button
+                                className="btn btn-primary btn-sm"
+                                onClick={() => {
+                                  const k = newSkillName.trim();
+                                  if (!k) return;
+                                  const nw = { ...emp.skill_weights, [k]: newSkillScore };
+                                  updateMember(emp.id, { skill_weights: nw, skills: Object.keys(nw) });
+                                  setNewSkillName('');
+                                }}
+                              >
+                                Add Skill
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+};

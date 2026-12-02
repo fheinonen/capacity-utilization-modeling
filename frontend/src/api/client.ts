@@ -1,0 +1,95 @@
+import type {
+  AlgorithmPreset,
+  ComparisonResponse,
+  MethodologyDoc,
+  ModelParameters,
+  RosterAssignmentResponse,
+  ScenarioConfig,
+  ScenarioSummary,
+  TeamBalanceResponse,
+  WhatIfRequest,
+  WhatIfResponse,
+} from '../types/models';
+
+const API_BASE = import.meta.env.VITE_API_BASE ?? '';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`API ${res.status}: ${text || res.statusText}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  listScenarios: () => request<ScenarioSummary[]>('/api/scenarios'),
+  getScenario: (id: string) => request<ScenarioConfig>(`/api/scenarios/${encodeURIComponent(id)}`),
+  createScenario: (scenario: ScenarioConfig) =>
+    request<ScenarioConfig>('/api/scenarios', {
+      method: 'POST',
+      body: JSON.stringify(scenario),
+    }),
+  updateScenario: (id: string, scenario: ScenarioConfig) =>
+    request<ScenarioConfig>(`/api/scenarios/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(scenario),
+    }),
+  cloneScenario: (id: string, name?: string) =>
+    request<ScenarioConfig>(
+      `/api/scenarios/${encodeURIComponent(id)}/clone${name ? `?name=${encodeURIComponent(name)}` : ''}`,
+      { method: 'POST' },
+    ),
+  deleteScenario: (id: string) =>
+    request<{ status: string; id: string }>(`/api/scenarios/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  importScenarioJson: (scenario: ScenarioConfig) =>
+    request<ScenarioConfig>('/api/scenarios/import/json', {
+      method: 'POST',
+      body: JSON.stringify(scenario),
+    }),
+  importCustomershipsCsv: async (id: string, file: File, replace = false): Promise<ScenarioConfig> => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(
+      `${API_BASE}/api/scenarios/${encodeURIComponent(id)}/import/csv?replace=${replace}`,
+      { method: 'POST', body: form },
+    );
+    if (!res.ok) {
+      throw new Error(`CSV import failed (${res.status}): ${await res.text()}`);
+    }
+    return res.json() as Promise<ScenarioConfig>;
+  },
+  exportCsvUrl: (id: string) => `${API_BASE}/api/scenarios/${encodeURIComponent(id)}/export/csv`,
+
+  compareModels: (scenario: ScenarioConfig) =>
+    request<ComparisonResponse>('/api/modeling/compare', {
+      method: 'POST',
+      body: JSON.stringify(scenario),
+    }),
+  runWhatIf: (payload: WhatIfRequest) =>
+    request<WhatIfResponse>('/api/modeling/what-if', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  optimizeRoster: (scenario: ScenarioConfig, month: number) =>
+    request<RosterAssignmentResponse>(`/api/modeling/roster-assign?month=${month}`, {
+      method: 'POST',
+      body: JSON.stringify(scenario),
+    }),
+  balanceTeams: (scenario: ScenarioConfig) =>
+    request<TeamBalanceResponse>('/api/modeling/teams/balance', {
+      method: 'POST',
+      body: JSON.stringify(scenario),
+    }),
+  getMethodology: () => request<MethodologyDoc[]>('/api/modeling/methodology'),
+  getPreset: (preset: AlgorithmPreset) =>
+    request<ModelParameters>(`/api/modeling/presets/${encodeURIComponent(preset)}`),
+};

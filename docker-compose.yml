@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - capacity_data:/app/data
+    environment:
+      - CAPMODEL_DB_PATH=/app/data/capacity_modeling.db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  capacity_data:

@@ -1,1 +1,60 @@
-# capacity-utilization-modeling
+# Workforce Capacity & Utilization Modeling
+
+An algorithmic workforce utilization and capacity modeling platform comparing six operations-research modeling paradigms side-by-side — plus a **Balanced-Team & Mandatory-Staff Roster MILP Optimizer**.
+
+## Key Capabilities
+
+### 1. Hybrid Customership Portfolio & Workforce Supply
+- **Multi-Period Horizon**: Monthly planning (`1` to `12` months; `1` month = steady-state) with ongoing retainers or dated engagements and ramp-up curves.
+- **Hybrid Budgets**: Mix **Monetary** budgets (`EUR`/`USD`/etc. converted via Senior & Regular rate cards) and **Hours** budgets in the same portfolio.
+- **Hybrid Complexity**: Quick `1–5` tier selector with expandable sub-factors (*Technical Difficulty*, *Scope Uncertainty*, *Stakeholder Overhead*, *SLA Criticality*).
+- **Three-Tier Utilization Accounting**: Every model reports **Gross Billable**, **Net Available** (after PTO/holidays & internal admin), and **Effective Cognitive Load** (including Senior mentoring & Weinberg context-switching overhead).
+
+### 2. Six Side-by-Side Algorithmic Modeling Engines
+1. **Deterministic Baseline & Cognitive Overhead** — Complexity-to-seniority curves, Brooks' Law mentoring load, and Weinberg multi-account context-switching friction.
+2. **Mathematical Optimization (LP / MILP — SciPy HiGHS)** — Exact optimization across *Demand Sizing*, *Supply-Constrained Allocation*, and *Target-Utilization* modes.
+3. **Queueing & Congestion-Aware (Kingman VUT / Erlang-C)** — Models non-linear waiting-time cliffs, congestion rework, and derives sustainable utilization ceilings ($\rho^*$).
+4. **Stochastic Monte Carlo & Chance-Constrained** — Cholesky-correlated lognormal simulations producing P50/P80/P90/P95 FTE distributions and $\text{CVaR}_{95}$ tail deficits.
+5. **Distributionally Robust Optimization (DRO)** — Wasserstein-1 & Scarf/Delage-Ye moment ambiguity-set staffing with a *Price of Robustness* curve across radius $\varepsilon$.
+6. **Multi-Objective Pareto Frontier Optimization** — Non-dominated trade-off frontier across Gross Margin %, SLA Risk %, and Senior Cognitive Load with interactive knee-point selection.
+
+### 3. Delivery Teams, Weighted Person Skills & Mandatory Roster MILP
+- **Teams (Squads/Pods)**: Group Seniors and Regulars into teams with target Senior ratios and target weighted skill profiles; tracks Seniority Balance, Weighted Skill Balance, and Skill Gaps (`0–100`).
+- **Weighted Person Skill Proficiencies**: Assign continuous `0.1–1.0` skill weights per person and per customership.
+- **Mandatory Selected People**: Pin specific named staff members to customerships as **hard MILP constraints** (`mandatory_member_ids`).
+- **Auto-Balance Teams (MILP)**: HiGHS binary MILP rebalancer optimizing person-to-team assignments for balanced weighted skills and target Seniority ratios.
+
+---
+
+## Quick Start (Local Development)
+
+### Prerequisites
+- **Python 3.14** + [`uv`](https://docs.astral.sh/uv/)
+- **Node.js 22+** (`npm`)
+
+### 1. Run Backend (Python 3.14 + FastAPI)
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+### 2. Run Frontend (React + TypeScript + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` (Vite proxies `/api/*` directly to `http://127.0.0.1:8000`).
+
+### 3. Run Tests
+```bash
+cd backend
+uv run pytest -v
+```
+
+### 4. Run with Docker Compose
+```bash
+docker compose up --build
+```

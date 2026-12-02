@@ -1,0 +1,389 @@
+import React from 'react';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { AlertTriangle, CheckCircle2, Info, TrendingUp } from 'lucide-react';
+import type { ComparisonResponse, ModelSummaryMetrics, UtilizationTriple } from '../types/models';
+import {
+  fmtCurrency,
+  fmtNum,
+  fmtPct,
+  gapBadgeClass,
+  heatmapClass,
+  riskBadgeClass,
+  utilColor,
+} from './FormatUtils';
+
+interface Props {
+  comparison: ComparisonResponse;
+  selectedModelId: string;
+  onSelectModel: (id: string) => void;
+}
+
+const UtilBars: React.FC<{ triple: UtilizationTriple }> = ({ triple }) => {
+  const rows = [
+    { label: 'Gross Bill', value: triple.gross_billable },
+    { label: 'Net Avail', value: triple.net_available },
+    { label: 'Eff. Load', value: triple.effective_cognitive },
+  ];
+  return (
+    <div className="util-stack">
+      {rows.map((r) => (
+        <div key={r.label} className="util-row">
+          <span style={{ color: 'var(--ink-secondary)' }}>{r.label}</span>
+          <div className="util-track">
+            <div
+              className="util-fill"
+              style={{
+                width: `${Math.min(100, Math.max(0, r.value * 100))}%`,
+                background: utilColor(r.value),
+              }}
+            />
+          </div>
+          <span className="mono" style={{ textAlign: 'right', fontWeight: 600 }}>
+            {fmtPct(r.value, 0)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const ComparisonDashboard: React.FC<Props> = ({
+  comparison,
+  selectedModelId,
+  onSelectModel,
+}) => {
+  const activeModel: ModelSummaryMetrics =
+    comparison.models.find((m) => m.model_id === selectedModelId) ?? comparison.models[0];
+
+  const chartData = activeModel.monthly_series.map((p) => ({
+    label: p.label,
+    seniorBillable: p.senior_demand_hours,
+    seniorOverhead: Number((p.senior_mentoring_hours + p.senior_context_hours).toFixed(1)),
+    seniorAvailable: p.senior_available_hours,
+    regularBillable: p.regular_demand_hours,
+    regularOverhead: p.regular_context_hours,
+    regularAvailable: p.regular_available_hours,
+  }));
+
+  return (
+    <>
+      {/* Headline KPI Strip for Active Selected Model */}
+      <div className="kpi-grid">
+        <div className="kpi-card">
+          <div className="kpi-label">Senior Utilization ({activeModel.model_id.toUpperCase()})</div>
+          <div className="kpi-value" style={{ color: utilColor(activeModel.senior_util.effective_cognitive) }}>
+            {fmtPct(activeModel.senior_util.effective_cognitive)}
+          </div>
+          <UtilBars triple={activeModel.senior_util} />
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">Regular Utilization ({activeModel.model_id.toUpperCase()})</div>
+          <div className="kpi-value" style={{ color: utilColor(activeModel.regular_util.effective_cognitive) }}>
+            {fmtPct(activeModel.regular_util.effective_cognitive)}
+          </div>
+          <UtilBars triple={activeModel.regular_util} />
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">Peak Required Staffing (FTE)</div>
+          <div className="kpi-value">
+            {fmtNum(activeModel.peak_senior_required_fte, 1)} S{' '}
+            <span style={{ color: 'var(--ink-muted)', fontWeight: 400 }}>/</span>{' '}
+            {fmtNum(activeModel.peak_regular_required_fte, 1)} R
+          </div>
+          <div className="kpi-sub">
+            <span className={gapBadgeClass(activeModel.senior_fte_gap)}>
+              Senior Gap: {activeModel.senior_fte_gap >= 0 ? '+' : ''}
+              {fmtNum(activeModel.senior_fte_gap, 2)} FTE
+            </span>
+            <span className={gapBadgeClass(activeModel.regular_fte_gap)}>
+              Regular Gap: {activeModel.regular_fte_gap >= 0 ? '+' : ''}
+              {fmtNum(activeModel.regular_fte_gap, 2)} FTE
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginTop: 2 }}>
+            Recommended Senior Mix: <strong className="mono">{fmtPct(activeModel.recommended_senior_share)}</strong>
+          </div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">Horizon Margin &amp; SLA Risk</div>
+          <div className="kpi-value">{fmtNum(activeModel.margin_pct, 1)}%</div>
+          <div className="kpi-sub">
+            <span className="mono">{fmtCurrency(activeModel.total_margin, comparison.currency)}</span>
+            <span>on {fmtCurrency(activeModel.total_revenue, comparison.currency)}</span>
+          </div>
+          <div className="kpi-sub" style={{ marginTop: 2 }}>
+            <span className={riskBadgeClass(activeModel.sla_breach_risk)}>
+              {activeModel.sla_breach_risk >= 0.25 ? (
+                <AlertTriangle size={12} />
+              ) : (
+                <CheckCircle2 size={12} />
+              )}
+              SLA Risk: {fmtPct(activeModel.sla_breach_risk)}
+            </span>
+            {activeModel.unserved_hours > 0 && (
+              <span className="badge badge-red">Unserved: {fmtNum(activeModel.unserved_hours, 0)}h</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Executive Algorithmic Insights */}
+      <section className="panel">
+        <div className="panel-header" style={{ marginBottom: 10 }}>
+          <div>
+            <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <TrendingUp size={16} color="var(--accent-teal)" />
+              Cross-Model Analytical Synthesis
+            </h2>
+            <p className="panel-subtitle">
+              Key divergences across Deterministic, HiGHS MILP, Kingman Queueing, Monte Carlo, Wasserstein DRO, and Pareto engines
+            </p>
+          </div>
+        </div>
+        <div className="insights-list">
+          {comparison.executive_insights.map((text, idx) => (
+            <div key={idx} className="insight-item">
+              {text}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Side-by-Side 6-Model Comparison Matrix */}
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2 className="panel-title">Six-Algorithm Side-by-Side Comparison Matrix</h2>
+            <p className="panel-subtitle">
+              Click any model row to switch the KPI cards, capacity timeline, and monthly utilization heatmap below
+            </p>
+          </div>
+          <span className="badge badge-teal">
+            <Info size={12} /> Inspecting: {activeModel.model_name}
+          </span>
+        </div>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Algorithmic Model</th>
+                <th className="num">Peak Senior FTE</th>
+                <th className="num">Senior Gap</th>
+                <th className="num">Peak Regular FTE</th>
+                <th className="num">Regular Gap</th>
+                <th className="num">Senior Net / Eff</th>
+                <th className="num">Regular Net / Eff</th>
+                <th className="num">Senior Share</th>
+                <th className="num">Margin %</th>
+                <th className="num">SLA Risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.models.map((m) => {
+                const isSelected = m.model_id === activeModel.model_id;
+                return (
+                  <tr
+                    key={m.model_id}
+                    className={isSelected ? 'selected-row' : ''}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => onSelectModel(m.model_id)}
+                  >
+                    <td>
+                      <div style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>{m.model_name}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{m.tagline}</div>
+                    </td>
+                    <td className="num">{fmtNum(m.peak_senior_required_fte, 2)}</td>
+                    <td className="num">
+                      <span className={gapBadgeClass(m.senior_fte_gap)}>
+                        {m.senior_fte_gap >= 0 ? '+' : ''}
+                        {fmtNum(m.senior_fte_gap, 2)}
+                      </span>
+                    </td>
+                    <td className="num">{fmtNum(m.peak_regular_required_fte, 2)}</td>
+                    <td className="num">
+                      <span className={gapBadgeClass(m.regular_fte_gap)}>
+                        {m.regular_fte_gap >= 0 ? '+' : ''}
+                        {fmtNum(m.regular_fte_gap, 2)}
+                      </span>
+                    </td>
+                    <td className="num">
+                      {fmtPct(m.senior_util.net_available, 0)} /{' '}
+                      <strong style={{ color: utilColor(m.senior_util.effective_cognitive) }}>
+                        {fmtPct(m.senior_util.effective_cognitive, 0)}
+                      </strong>
+                    </td>
+                    <td className="num">
+                      {fmtPct(m.regular_util.net_available, 0)} /{' '}
+                      <strong style={{ color: utilColor(m.regular_util.effective_cognitive) }}>
+                        {fmtPct(m.regular_util.effective_cognitive, 0)}
+                      </strong>
+                    </td>
+                    <td className="num">{fmtPct(m.recommended_senior_share, 1)}</td>
+                    <td className="num">{fmtNum(m.margin_pct, 1)}%</td>
+                    <td className="num">
+                      <span className={riskBadgeClass(m.sla_breach_risk)}>
+                        {fmtPct(m.sla_breach_risk, 1)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Multi-Period Capacity Charts: Senior & Regular Demand vs Available */}
+      <div className="two-col">
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h3 className="panel-title">Senior Capacity vs. Billable &amp; Cognitive Overhead</h3>
+              <p className="panel-subtitle">
+                Stacked monthly Senior hours (billable + mentoring/context/risk buffer) vs. available supply
+              </p>
+            </div>
+          </div>
+          <div style={{ width: '100%', height: 270 }}>
+            <ResponsiveContainer>
+              <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e8ee" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11.5 }} unit="h" />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="seniorBillable" stackId="a" name="Senior Billable (h)" fill="#0F6E6E" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="seniorOverhead" stackId="a" name="Mentoring + Context + Buffer (h)" fill="#D98A2B" radius={[4, 4, 0, 0]} />
+                <Line type="monotone" dataKey="seniorAvailable" name="Available Supply (h)" stroke="#1B2430" strokeWidth={2.5} dot={{ r: 3 }} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h3 className="panel-title">Regular Capacity vs. Demand &amp; Friction</h3>
+              <p className="panel-subtitle">
+                Stacked monthly Regular hours (billable + complexity/context overhead) vs. available supply
+              </p>
+            </div>
+          </div>
+          <div style={{ width: '100%', height: 270 }}>
+            <ResponsiveContainer>
+              <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e4e8ee" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11.5 }} unit="h" />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="regularBillable" stackId="b" name="Regular Billable (h)" fill="#2E5A88" />
+                <Bar dataKey="regularOverhead" stackId="b" name="Complexity + Context + Buffer (h)" fill="#89A8C6" radius={[4, 4, 0, 0]} />
+                <Line type="monotone" dataKey="regularAvailable" name="Available Supply (h)" stroke="#1B2430" strokeWidth={2.5} dot={{ r: 3 }} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      </div>
+
+      {/* Monthly Three-Tier Utilization Heatmap */}
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h3 className="panel-title">Monthly Utilization &amp; Bottleneck Heatmap ({activeModel.model_name})</h3>
+            <p className="panel-subtitle">
+              Comparing Gross Billable, Net Available, and Effective Cognitive Load month-by-month
+            </p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                {activeModel.monthly_series.map((p) => (
+                  <th key={p.month} style={{ textAlign: 'center' }}>
+                    {p.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Senior — Gross Billable</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} style={{ textAlign: 'center' }}>
+                    <span className={heatmapClass(p.senior_util.gross_billable)}>
+                      {fmtPct(p.senior_util.gross_billable, 0)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Senior — Net Available</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} style={{ textAlign: 'center' }}>
+                    <span className={heatmapClass(p.senior_util.net_available)}>
+                      {fmtPct(p.senior_util.net_available, 0)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Senior — Effective Cognitive Load</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} style={{ textAlign: 'center' }}>
+                    <span className={heatmapClass(p.senior_util.effective_cognitive)}>
+                      {fmtPct(p.senior_util.effective_cognitive, 0)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Regular — Net Available</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} style={{ textAlign: 'center' }}>
+                    <span className={heatmapClass(p.regular_util.net_available)}>
+                      {fmtPct(p.regular_util.net_available, 0)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Regular — Effective Cognitive Load</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} style={{ textAlign: 'center' }}>
+                    <span className={heatmapClass(p.regular_util.effective_cognitive)}>
+                      {fmtPct(p.regular_util.effective_cognitive, 0)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td style={{ fontWeight: 600 }}>Required Senior / Regular FTE</td>
+                {activeModel.monthly_series.map((p) => (
+                  <td key={p.month} className="mono" style={{ textAlign: 'center', fontSize: 12 }}>
+                    {fmtNum(p.senior_required_fte, 1)} / {fmtNum(p.regular_required_fte, 1)}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+};
