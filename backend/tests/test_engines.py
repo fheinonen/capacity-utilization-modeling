@@ -145,9 +145,9 @@ def test_roster_milp_enforces_mandatory_people_and_team_metrics():
 
 def test_team_balance_milp_improves_unbalanced_teams():
     scen = _default_scenario()
-    # Deliberately break team balance by putting ALL seniors into team-cloud and ALL regulars into team-product
+    # Deliberately break team balance by putting ALL seniors into team 0 and ALL regulars into last team
     for emp in scen.roster:
-        emp.team_id = "team-cloud" if emp.role == RoleTier.SENIOR else "team-product"
+        emp.team_id = scen.teams[0].id if emp.role == RoleTier.SENIOR else scen.teams[-1].id
 
     bal = optimize_balanced_teams(scen)
     assert bal.solver_status == "optimal"

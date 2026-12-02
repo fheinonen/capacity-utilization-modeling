@@ -35,8 +35,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange }
   const addCustomership = () => {
     const fresh: Customership = {
       id: `cust-${Math.random().toString(36).slice(2, 8)}`,
-      name: `New Customership ${scenario.customerships.length + 1}`,
-      segment: 'Enterprise',
+      name: `New Cloud Account ${scenario.customerships.length + 1}`,
+      segment: 'Cloud Platform',
       budget_type: 'monetary',
       contract_type: 'retainer',
       monthly_budget: 25000,
@@ -48,8 +48,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange }
       ramp_months: 0,
       priority: 2.5,
       preferred_team_id: scenario.teams[0]?.id ?? null,
-      required_skills: [],
-      required_skill_weights: {},
+      required_skills: ['AWS', 'Terraform / IaC'],
+      required_skill_weights: { AWS: 0.85, 'Terraform / IaC': 0.8 },
       mandatory_member_ids: [],
       active: true,
     };

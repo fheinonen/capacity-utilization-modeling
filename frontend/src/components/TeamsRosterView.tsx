@@ -73,11 +73,11 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }
     const idx = scenario.teams.length;
     const team: TeamConfig = {
       id: `team-${Math.random().toString(36).slice(2, 8)}`,
-      name: `Delivery Squad ${idx + 1}`,
-      description: 'Cross-functional customer delivery squad',
+      name: `Cloud Squad ${idx + 1}`,
+      description: 'Cloud platform, infrastructure-as-code, and SRE delivery squad',
       color: TEAM_COLORS[idx % TEAM_COLORS.length],
       target_senior_ratio: 0.35,
-      target_skill_weights: { Cloud: 0.85, Backend: 0.8, Frontend: 0.7 },
+      target_skill_weights: { AWS: 0.9, Kubernetes: 0.85, 'Terraform / IaC': 0.85, 'Cloud Security': 0.8 },
     };
     onChange({ ...scenario, teams: [...scenario.teams, team] });
   };
@@ -100,12 +100,12 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }
   const addMember = () => {
     const fresh: RosterMember = {
       id: `emp-${Math.random().toString(36).slice(2, 8)}`,
-      name: `Team Member ${scenario.roster.length + 1}`,
+      name: `Cloud Engineer ${scenario.roster.length + 1}`,
       role: 'regular',
       team_id: scenario.teams[0]?.id ?? null,
       fte: 1.0,
-      skills: ['Cloud', 'Backend'],
-      skill_weights: { Cloud: 0.8, Backend: 0.8 },
+      skills: ['AWS', 'Terraform / IaC', 'Kubernetes'],
+      skill_weights: { AWS: 0.8, 'Terraform / IaC': 0.8, Kubernetes: 0.75 },
       max_concurrent_accounts: 3,
       active: true,
     };
