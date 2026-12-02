@@ -66,7 +66,19 @@ This repository is pre-configured for **zero-config single-service Railway deplo
 3. Click **Settings → Networking → Generate Domain** to get your public HTTPS URL (accessible from desktop and mobile).
 4. *(Optional — Persist Saved Scenarios)* Attach a **Railway Volume** (e.g., mounted at `/data`). The backend automatically detects `RAILWAY_VOLUME_MOUNT_PATH` and stores `capacity_modeling.db` on the volume across redeploys.
 
-### 5. Run with Docker Compose
+### 5. Portable Offline ZIP Edition (Double-Click HTML, Zero Server)
+A completely self-contained portable version is pre-built at [`portable/Cloud-Capacity-Modeler-Portable.zip`](portable/Cloud-Capacity-Modeler-Portable.zip) (~332 KB). Recipients simply:
+1. Unzip `Cloud-Capacity-Modeler-Portable.zip`
+2. Double-click **`Cloud-Capacity-Modeler.html`** in Chrome, Edge, Safari, or Firefox.
+
+No Python, Node.js, server, or internet connection is required — all 6 modeling engines, Cloud Teams & Weighted-Skill Roster optimizers, `localStorage` saving, CSV import, and 5-sheet live-formula **Export Excel (`.xlsx`)** run 100% inside the browser.
+
+To rebuild the portable ZIP after making changes:
+```bash
+./scripts/build-portable.sh
+```
+
+### 6. Run with Docker Compose
 ```bash
 docker compose up --build
 ```

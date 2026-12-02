@@ -1,3 +1,4 @@
+import { localApi } from '../standalone/localApi';
 import type {
   AlgorithmPreset,
   ComparisonResponse,
@@ -12,6 +13,10 @@ import type {
 } from '../types/models';
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? '';
+
+export const IS_STANDALONE =
+  import.meta.env.VITE_STANDALONE === 'true' ||
+  (typeof window !== 'undefined' && window.location.protocol === 'file:');
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -28,7 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
+const remoteApi = {
   listScenarios: () => request<ScenarioSummary[]>('/api/scenarios'),
   getScenario: (id: string) => request<ScenarioConfig>(`/api/scenarios/${encodeURIComponent(id)}`),
   createScenario: (scenario: ScenarioConfig) =>
@@ -104,3 +109,5 @@ export const api = {
     return res.blob();
   },
 };
+
+export const api = IS_STANDALONE ? localApi : remoteApi;
