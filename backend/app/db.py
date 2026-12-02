@@ -15,7 +15,14 @@ def get_db_url() -> str:
     custom = os.environ.get("CAPMODEL_DB_PATH")
     if custom == ":memory:":
         return "sqlite:///:memory:"
-    path = Path(custom) if custom else DEFAULT_DB_PATH
+    if custom:
+        path = Path(custom)
+    else:
+        railway_vol = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+        if railway_vol:
+            path = Path(railway_vol) / "capacity_modeling.db"
+        else:
+            path = DEFAULT_DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{path}"
 

@@ -54,7 +54,15 @@ cd backend
 uv run pytest -v
 ```
 
-### 4. Run with Docker Compose
+### 4. Deploy on Railway (Recommended for Public / Mobile Access)
+This repository is pre-configured for **zero-config single-service Railway deployment** via [`railway.toml`](railway.toml) and the root multi-stage [`Dockerfile`](Dockerfile) (which compiles the React frontend and serves both the SPA and the Python 3.14 FastAPI API on Railway's `$PORT`).
+
+1. In [Railway](https://railway.com), click **New Project → Deploy from GitHub repo** and select `fheinonen/capacity-utilization-modeling`.
+2. Railway automatically detects `railway.toml` + `Dockerfile`, builds the frontend & Python 3.14 backend, binds to `$PORT`, and verifies `/api/health`.
+3. Click **Settings → Networking → Generate Domain** to get your public HTTPS URL (accessible from desktop and mobile).
+4. *(Optional — Persist Saved Scenarios)* Attach a **Railway Volume** (e.g., mounted at `/data`). The backend automatically detects `RAILWAY_VOLUME_MOUNT_PATH` and stores `capacity_modeling.db` on the volume across redeploys.
+
+### 5. Run with Docker Compose
 ```bash
 docker compose up --build
 ```

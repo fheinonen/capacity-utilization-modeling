@@ -83,3 +83,13 @@ def test_full_api_lifecycle():
         r_pres = client.get("/api/modeling/presets/conservative")
         assert r_pres.status_code == 200
         assert r_pres.json()["preset"] == "conservative"
+
+        # 9. Built SPA serving (when frontend/dist exists) & /api 404 isolation
+        from app.main import STATIC_DIR
+
+        r_missing_api = client.get("/api/does-not-exist")
+        assert r_missing_api.status_code == 404
+        if STATIC_DIR is not None:
+            r_root = client.get("/")
+            assert r_root.status_code == 200
+            assert "Capacity & Utilization Modeler" in r_root.text
