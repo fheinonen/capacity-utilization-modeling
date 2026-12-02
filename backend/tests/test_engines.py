@@ -174,3 +174,17 @@ def test_what_if_headroom_and_hiring():
     assert len(res.headroom_by_tier) == 5
     # Adding 2 Seniors + 2 Regulars should lower effective utilization vs baseline
     assert res.simulated_senior_util.effective_cognitive < res.baseline_senior_util.effective_cognitive
+
+
+def test_headcount_edits_across_extreme_and_asymmetric_values():
+    """Regression test: editing headcount from 0.5 up to 2000 FTE must never overflow Erlang-C or KeyError in Pareto."""
+    from app.engines.orchestrator import run_all_models
+
+    for scen_base in build_seed_scenarios():
+        for s_fte, r_fte in [(0.5, 0.5), (1.0, 2.0), (20.0, 14.0), (250.0, 250.0), (1500.0, 1500.0)]:
+            sc = scen_base.model_copy(deep=True)
+            sc.workforce.senior.fte_count = s_fte
+            sc.workforce.regular.fte_count = r_fte
+            res = run_all_models(sc)
+            assert len(res.models) == 6
+

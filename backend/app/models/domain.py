@@ -152,10 +152,10 @@ class Customership(BaseModel):
 class RolePoolConfig(BaseModel):
     """Supply configuration for Senior or Regular capacity pool."""
 
-    fte_count: float = Field(gt=0, le=500)
+    fte_count: float = Field(gt=0, le=5000)
     # Optional per-month FTE overrides (1-indexed month -> FTE count)
     monthly_fte_overrides: dict[int, float] = Field(default_factory=dict)
-    nominal_hours_per_month: float = Field(default=160.0, ge=80.0, le=220.0)
+    nominal_hours_per_month: float = Field(default=160.0, ge=40.0, le=260.0)
     pto_holiday_pct: float = Field(default=0.12, ge=0.0, le=0.4)
     internal_admin_pct: float = Field(default=0.08, ge=0.0, le=0.4)
     target_utilization: float = Field(default=0.80, ge=0.4, le=0.98)

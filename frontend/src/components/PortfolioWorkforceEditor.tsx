@@ -160,6 +160,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     <label className="field-label">Headcount (FTE)</label>
                     <NumericInput
                       min={0.5}
+                      max={5000}
                       value={pool.fte_count}
                       onChange={(val) => updatePool(roleKey, { fte_count: val })}
                     />

@@ -84,9 +84,9 @@ def run_pareto(scenario: ScenarioConfig) -> ModelSummaryMetrics:
     shift_grid = np.linspace(-params.senior_flex_band * 0.75, params.senior_flex_band * 0.75, 5)
 
     # Precompute demand under each senior_share_shift (only 5 evaluations!)
+    shift_vals = [round(float(sh), 4) for sh in shift_grid]
     shift_evals: dict[float, list] = {}
-    for sh in shift_grid:
-        sh_f = float(sh)
+    for sh_f in shift_vals:
         overrides = {
             c.id: max(
                 c.min_senior_share_override if c.min_senior_share_override is not None else 0.08,
@@ -102,8 +102,7 @@ def run_pareto(scenario: ScenarioConfig) -> ModelSummaryMetrics:
     candidates: list[dict] = []
     obj_rows: list[list[float]] = []
 
-    for sh in shift_grid:
-        sh_f = float(sh)
+    for sh_f in shift_vals:
         snaps = shift_evals[sh_f]
         tot_rev = sum(s.revenue for s in snaps)
         tot_s_bill = sum(s.senior_billable for s in snaps)
@@ -225,7 +224,9 @@ def run_pareto(scenario: ScenarioConfig) -> ModelSummaryMetrics:
 
     knee = frontier[knee_idx]
     knee_shift = knee["senior_share_shift"]
-    knee_snaps = shift_evals[knee_shift]
+    knee_snaps = shift_evals.get(knee_shift) or min(
+        shift_evals.items(), key=lambda kv: abs(kv[0] - knee_shift)
+    )[1]
 
     # Build monthly series for the knee-point Pareto staffing plan
     monthly_series: list[MonthlyCapacityPoint] = []

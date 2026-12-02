@@ -29,16 +29,19 @@ def erlang_c_probability(servers: float, rho: float) -> float:
     c = max(1, int(round(servers)))
     a = c * rho  # offered load in Erlangs
 
-    # Use log-space iterative ratios so large c never overflows float64
-    # Compute sum_{k=0}^{c-1} a^k / k! relative to the c-th term a^c / (c! * (1 - rho))
-    log_c_term = c * math.log(a) - math.lgamma(c + 1) - math.log(1.0 - rho)
-    # Sum terms scaled by exp(-log_c_term)
-    sum_scaled = 0.0
-    for k in range(c):
-        log_k_term = k * math.log(a) - math.lgamma(k + 1)
-        diff = log_k_term - log_c_term
-        if diff > -700:
-            sum_scaled += math.exp(diff)
+    # Exact downward recurrence for S = sum_{k=0}^{c-1} [a^k/k!] / [a^c / (c! * (1 - rho))]
+    # Starting at k = c - 1: term = (1 - rho) / rho, and term_{k-1} = term_k * (k / a).
+    # Short-circuits when sum_scaled > 1e16 (P(wait) < 1e-16) or tail converges,
+    # avoiding any float64 OverflowError for large c and keeping runtime O(sqrt(c)).
+    term = (1.0 - rho) / rho
+    sum_scaled = term
+    for k in range(c - 1, 0, -1):
+        term *= k / a
+        sum_scaled += term
+        if sum_scaled > 1e16:
+            return 0.0
+        if k < a and term < 1e-16 * sum_scaled:
+            break
     return 1.0 / (1.0 + sum_scaled)
 
 

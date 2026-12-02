@@ -583,22 +583,18 @@ export function runMilpStandalone(scen: ScenarioConfig): ModelSummaryMetrics {
 // ---------------------------------------------------------------------------
 // 3. Queueing & Congestion-Aware (Kingman VUT / Erlang-C)
 // ---------------------------------------------------------------------------
-function logGamma(n: number): number {
-  let s = 0;
-  for (let i = 2; i < n; i++) s += Math.log(i);
-  return s;
-}
-
 export function erlangC(servers: number, rho: number): number {
   if (rho <= 0) return 0;
   if (rho >= 0.995) return 1;
   const c = Math.max(1, Math.round(servers));
   const a = c * rho;
-  const logCTerm = c * Math.log(a) - logGamma(c + 1) - Math.log(1 - rho);
-  let sumScaled = 0;
-  for (let k = 0; k < c; k++) {
-    const diff = k * Math.log(a) - logGamma(k + 1) - logCTerm;
-    if (diff > -700) sumScaled += Math.exp(diff);
+  let term = (1 - rho) / rho;
+  let sumScaled = term;
+  for (let k = c - 1; k >= 1; k--) {
+    term *= k / a;
+    sumScaled += term;
+    if (sumScaled > 1e16) return 0;
+    if (k < a && term < 1e-16 * sumScaled) break;
   }
   return 1 / (1 + sumScaled);
 }
