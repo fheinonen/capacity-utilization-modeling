@@ -363,8 +363,8 @@ export const ComparisonDashboard: React.FC<Props> = ({
                   Click any model row to inspect its KPI cards, capacity timelines, and monthly heatmap
                 </p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', maxWidth: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', maxWidth: '100%' }}>
                   <span style={{ fontSize: 11.5, color: 'var(--ink-muted)', fontWeight: 600 }}>
                     Solver Mode (Det / MILP):
                   </span>

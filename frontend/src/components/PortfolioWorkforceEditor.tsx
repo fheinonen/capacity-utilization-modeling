@@ -146,7 +146,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                   background: 'var(--bg-canvas)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                   <h3 style={{ fontSize: 14, color: isSenior ? 'var(--accent-teal)' : 'var(--accent-blue)' }}>
                     {isSenior ? 'Senior Capacity Pool' : 'Regular Capacity Pool'}
                   </h3>
@@ -154,7 +154,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     Net Avail: {netPct}% ({availPerFte}h / FTE / mo)
                   </span>
                 </div>
-                <div className="form-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+                <div className="pool-form-grid">
                   <div>
                     <label className="field-label">Headcount (FTE)</label>
                     <input
@@ -557,9 +557,10 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   </div>
                                 ))}
                               </div>
-                              <div style={{ display: 'flex', gap: 6 }}>
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                 <input
                                   className="input"
+                                  style={{ flex: '1 1 140px', minWidth: 0 }}
                                   placeholder="Skill (e.g. AWS, Cloud Security)"
                                   value={newSkillKey}
                                   onChange={(e) => setNewSkillKey(e.target.value)}
@@ -570,7 +571,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   max="5"
                                   step="0.5"
                                   className="input mono"
-                                  style={{ width: 64 }}
+                                  style={{ width: 68 }}
                                   value={newSkillWeight}
                                   onChange={(e) => setNewSkillWeight(Math.min(5, Math.max(1, Number(e.target.value) || 4)))}
                                 />

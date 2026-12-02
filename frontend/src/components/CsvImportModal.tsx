@@ -149,12 +149,20 @@ export const CsvImportModal: React.FC<Props> = ({
   return (
     <div
       className="drawer-backdrop"
-      style={{ alignItems: 'center', justifyContent: 'center', padding: 16 }}
+      style={{ alignItems: 'center', justifyContent: 'center', padding: 12 }}
       onClick={onClose}
     >
       <div
         className="panel"
-        style={{ width: 'min(560px, 100%)', padding: 20, boxShadow: 'var(--shadow-drawer)' }}
+        style={{
+          width: 'min(560px, 100%)',
+          maxHeight: 'calc(100dvh - 24px)',
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          margin: 'auto',
+          padding: 18,
+          boxShadow: 'var(--shadow-drawer)',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="panel-header" style={{ marginBottom: 14 }}>

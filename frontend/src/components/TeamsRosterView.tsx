@@ -215,8 +215,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                   gap: 10,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 150px', minWidth: 0 }}>
                     <span
                       style={{
                         width: 10,
@@ -228,23 +228,25 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                     />
                     <input
                       className="input"
-                      style={{ fontWeight: 600, height: 28 }}
+                      style={{ fontWeight: 600, height: 28, minWidth: 0 }}
                       value={team.name}
                       onChange={(e) => updateTeam(team.id, { name: e.target.value })}
                     />
                   </div>
-                  <span className={scoreBadge}>Balance {fmtNum(score, 0)}/100</span>
-                  <button
-                    className="btn btn-danger btn-sm"
-                    style={{ padding: '3px 6px' }}
-                    onClick={() => removeTeam(team.id)}
-                    title="Delete team"
-                  >
-                    <Trash2 size={12} />
-                  </button>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <span className={scoreBadge}>Balance {fmtNum(score, 0)}/100</span>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      style={{ padding: '3px 6px' }}
+                      onClick={() => removeTeam(team.id)}
+                      title="Delete team"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--ink-secondary)' }}>
                   <span>
                     Staff:{' '}
                     <strong className="mono">
@@ -260,7 +262,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                       max="85"
                       step="5"
                       className="input mono"
-                      style={{ width: 54, height: 24, padding: '0 4px' }}
+                      style={{ width: 58, height: 26, padding: '0 4px' }}
                       value={Math.round(team.target_senior_ratio * 100)}
                       onChange={(e) =>
                         updateTeam(team.id, {
@@ -274,7 +276,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
 
                 {summary && (
                   <>
-                    <div style={{ display: 'flex', gap: 8, fontSize: 11.5 }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11.5 }}>
                       <span className="badge badge-neutral">
                         Seniority: {fmtNum(summary.seniority_balance_score, 0)}
                       </span>
@@ -623,7 +625,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 />
                               </div>
                             ))}
-                            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                               <input
                                 className="input"
                                 style={{ width: 140 }}

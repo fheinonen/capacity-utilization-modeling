@@ -139,15 +139,7 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
               <input type="range" min="-1.5" max="1.5" step="0.1" value={complexityShift} onChange={(e) => setComplexityShift(Number(e.target.value))} />
             </div>
 
-            <div
-              style={{
-                borderTop: '1px solid var(--border-subtle)',
-                paddingTop: 12,
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr 1fr',
-                gap: 10,
-              }}
-            >
+            <div className="whatif-hyp-grid">
               <div>
                 <label className="field-label">Hypothetical Accounts</label>
                 <input
