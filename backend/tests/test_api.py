@@ -84,7 +84,29 @@ def test_full_api_lifecycle():
         assert r_pres.status_code == 200
         assert r_pres.json()["preset"] == "conservative"
 
-        # 9. Built SPA serving (when frontend/dist exists) & /api 404 isolation
+        # 9. Excel (.xlsx) workbook export verification (5 sheets + live formulas)
+        import io
+        from openpyxl import load_workbook
+
+        r_xlsx = client.post("/api/modeling/export/xlsx?month=3", json=scen)
+        assert r_xlsx.status_code == 200
+        assert "spreadsheetml" in r_xlsx.headers["content-type"]
+        wb = load_workbook(io.BytesIO(r_xlsx.content), data_only=False)
+        assert wb.sheetnames == [
+            "Executive Summary",
+            "Accounts & Demand",
+            "Monthly Capacity Plan",
+            "Teams & Skill Balance",
+            "Roster & Assignments",
+        ]
+        # Verify live formulas exist in Executive Summary and Accounts & Demand
+        assert str(wb["Executive Summary"]["F6"].value).startswith("=")
+        assert str(wb["Accounts & Demand"]["J4"].value).startswith("=")
+
+        r_xlsx_get = client.get(f"/api/scenarios/{first_id}/export/xlsx?month=2")
+        assert r_xlsx_get.status_code == 200
+
+        # 10. Built SPA serving (when frontend/dist exists) & /api 404 isolation
         from app.main import STATIC_DIR
 
         r_missing_api = client.get("/api/does-not-exist")

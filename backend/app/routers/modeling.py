@@ -5,8 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Query
+from fastapi.responses import Response
 
 from app.engines.base import get_methodology_docs, preset_parameters
+from app.engines.excel_export import build_excel_workbook
 from app.engines.orchestrator import run_all_models
 from app.engines.roster_milp import optimize_balanced_teams, solve_roster_assignment
 from app.engines.what_if import run_what_if
@@ -61,3 +63,18 @@ def get_methodology() -> list[dict[str, Any]]:
 def get_preset(preset: AlgorithmPreset) -> ModelParameters:
     """Return research-calibrated parameter preset (conservative, balanced, aggressive)."""
     return preset_parameters(preset)
+
+
+@router.post("/export/xlsx")
+def export_modeling_xlsx(
+    scenario: ScenarioConfig,
+    month: int = Query(default=1, ge=1, le=12),
+) -> Response:
+    """Export a live 5-sheet Excel (.xlsx) workbook with formulas for the current scenario."""
+    data = build_excel_workbook(scenario, roster_month=month)
+    safe_name = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in scenario.id)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="capacity_plan_{safe_name}.xlsx"'},
+    )

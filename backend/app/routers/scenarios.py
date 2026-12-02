@@ -9,10 +9,11 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from sqlmodel import Session, select
 
 from app.db import get_session
+from app.engines.excel_export import build_excel_workbook
 from app.models.db_models import ScenarioRecord
 from app.models.domain import (
     BudgetType,
@@ -148,6 +149,22 @@ def delete_scenario(scenario_id: str, session: Session = Depends(get_session)) -
 @router.get("/{scenario_id}/export/json", response_model=ScenarioConfig)
 def export_scenario_json(scenario_id: str, session: Session = Depends(get_session)) -> ScenarioConfig:
     return get_scenario(scenario_id, session)
+
+
+@router.get("/{scenario_id}/export/xlsx")
+def export_scenario_xlsx(
+    scenario_id: str,
+    month: int = Query(default=1, ge=1, le=12),
+    session: Session = Depends(get_session),
+) -> Response:
+    scen = get_scenario(scenario_id, session)
+    data = build_excel_workbook(scen, roster_month=month)
+    safe_name = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in scen.id)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="capacity_plan_{safe_name}.xlsx"'},
+    )
 
 
 @router.post("/import/json", response_model=ScenarioConfig, status_code=201)

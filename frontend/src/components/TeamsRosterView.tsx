@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Lock, Plus, RefreshCw, Scale, Trash2, Users } from 'lucide-react';
+import { Check, Lock, Plus, Scale, Trash2, Users } from 'lucide-react';
 import { api } from '../api/client';
 import type {
   RoleTier,
@@ -320,13 +320,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }
         </div>
       </section>
 
-      {/* Section 2: Roster-to-Customership MILP Assignment Results */}
+      {/* Section 2: Roster-to-Customership Monthly Assignment */}
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Optimal Roster-to-Customership MILP Assignment</h2>
+            <h2 className="panel-title">Monthly Account Assignments (Auto-Optimized)</h2>
             <p className="panel-subtitle">
-              HiGHS binary MILP enforcing hard mandatory-person pins, weighted skill affinity, team cohesion, and context-switch minimization
+              Automatically assigns Senior &amp; Regular hours honoring mandatory people pins, cloud skill weights, and squad affinity
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -345,9 +345,9 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast }
                 ))}
               </select>
             </label>
-            <button className="btn btn-primary btn-sm" onClick={runRosterOptimizer} disabled={loadingRoster}>
-              <RefreshCw size={13} /> {loadingRoster ? 'Solving…' : 'Re-Solve MILP'}
-            </button>
+            <span className="badge badge-teal">
+              {loadingRoster ? 'Optimizing…' : `Auto-solved (${rosterResult?.solver_status ?? 'ready'})`}
+            </span>
           </div>
         </div>
 

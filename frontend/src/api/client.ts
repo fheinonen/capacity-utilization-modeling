@@ -92,4 +92,15 @@ export const api = {
   getMethodology: () => request<MethodologyDoc[]>('/api/modeling/methodology'),
   getPreset: (preset: AlgorithmPreset) =>
     request<ModelParameters>(`/api/modeling/presets/${encodeURIComponent(preset)}`),
+  exportExcel: async (scenario: ScenarioConfig, month = 1): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/api/modeling/export/xlsx?month=${month}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(scenario),
+    });
+    if (!res.ok) {
+      throw new Error(`Excel export failed (${res.status}): ${await res.text()}`);
+    }
+    return res.blob();
+  },
 };

@@ -5,7 +5,8 @@ import {
   BookOpen,
   Briefcase,
   Copy,
-  Download,
+  FileSpreadsheet,
+  FlaskConical,
   Save,
   Sliders,
   Upload,
@@ -27,7 +28,7 @@ import type {
   ScenarioSummary,
 } from './types/models';
 
-type TabKey = 'overview' | 'research' | 'portfolio' | 'teams' | 'whatif';
+type TabKey = 'overview' | 'portfolio' | 'teams' | 'research' | 'whatif';
 
 export function App() {
   const [summaries, setSummaries] = useState<ScenarioSummary[]>([]);
@@ -36,10 +37,12 @@ export function App() {
   const [methodology, setMethodology] = useState<MethodologyDoc[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [selectedModelId, setSelectedModelId] = useState<string>('deterministic');
+  const [advancedMode, setAdvancedMode] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exportingXlsx, setExportingXlsx] = useState(false);
   const [computing, setComputing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -51,7 +54,6 @@ export function App() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3200);
   };
 
-  // Bootstrap scenarios & methodology
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -73,7 +75,6 @@ export function App() {
     };
   }, []);
 
-  // Re-run all 6 engines whenever scenario changes (debounced 180ms)
   useEffect(() => {
     if (!scenario) return;
     let cancelled = false;
@@ -94,6 +95,17 @@ export function App() {
       clearTimeout(timer);
     };
   }, [scenario]);
+
+  // If user turns off Advanced Mode while on an advanced tab, return cleanly to Capacity Plan
+  const toggleAdvancedMode = (nextVal: boolean) => {
+    setAdvancedMode(nextVal);
+    if (!nextVal && (activeTab === 'research' || activeTab === 'whatif')) {
+      setActiveTab('overview');
+    }
+    if (!nextVal) {
+      setSelectedModelId('deterministic');
+    }
+  };
 
   const handleSelectScenario = async (id: string) => {
     try {
@@ -119,7 +131,7 @@ export function App() {
       setDirty(false);
       const list = await api.listScenarios();
       setSummaries(list);
-      showToast(`Saved scenario "${saved.name}"`);
+      showToast(`Saved "${saved.name}"`);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -135,9 +147,28 @@ export function App() {
       setSummaries(list);
       setScenario(cloned);
       setDirty(false);
-      showToast(`Cloned scenario as "${cloned.name}"`);
+      showToast(`Cloned as "${cloned.name}"`);
     } catch (err: any) {
       setError(err.message);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (!scenario) return;
+    setExportingXlsx(true);
+    try {
+      const blob = await api.exportExcel(scenario, Math.min(3, scenario.horizon_months));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `capacity_plan_${scenario.id}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported 5-sheet Excel workbook (.xlsx)');
+    } catch (err: any) {
+      setError(err.message || 'Excel export failed');
+    } finally {
+      setExportingXlsx(false);
     }
   };
 
@@ -146,7 +177,7 @@ export function App() {
     try {
       const params = await api.getPreset(preset);
       handleUpdateScenario({ ...scenario, parameters: params });
-      showToast(`Applied "${preset}" algorithmic preset`);
+      showToast(`Applied "${preset}" preset`);
     } catch (err: any) {
       setError(err.message);
     }
@@ -157,17 +188,6 @@ export function App() {
     handleUpdateScenario({ ...scenario, calculation_mode: mode });
   };
 
-  const handleExportJson = () => {
-    if (!scenario) return;
-    const blob = new Blob([JSON.stringify(scenario, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${scenario.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !scenario) return;
@@ -175,7 +195,7 @@ export function App() {
       const updated = await api.importCustomershipsCsv(scenario.id, file, false);
       setScenario(updated);
       setDirty(false);
-      showToast(`Imported customerships from ${file.name}`);
+      showToast(`Imported accounts from ${file.name}`);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -193,22 +213,20 @@ export function App() {
         regular: { ...scenario.workforce.regular, fte_count: regularFte },
       },
     });
-    showToast(`Applied Pareto staffing: ${seniorFte} Senior + ${regularFte} Regular FTE`);
+    showToast(`Applied staffing: ${seniorFte} Senior + ${regularFte} Regular FTE`);
   };
 
   return (
     <div className="app-shell">
-      {/* Top Global Header Bar */}
+      {/* Clean Top Header */}
       <header className="topbar">
         <div className="brand-group">
           <div className="brand-mark">
             <Activity size={19} />
           </div>
           <div>
-            <h1 className="brand-title">Capacity &amp; Utilization Modeler</h1>
-            <div className="brand-sub">
-              6-Algorithm Research Engine · Teams, Weighted Skills &amp; Mandatory Roster MILP
-            </div>
+            <h1 className="brand-title">Cloud Capacity Modeler</h1>
+            <div className="brand-sub">Senior &amp; Regular Utilization, Balanced Squads &amp; Excel Export</div>
           </div>
         </div>
 
@@ -228,30 +246,30 @@ export function App() {
           </select>
 
           <button
+            id="btn-export-excel"
+            className="btn btn-primary"
+            onClick={handleExportExcel}
+            disabled={exportingXlsx || !scenario}
+            title="Download live 5-sheet Excel workbook (.xlsx) with formulas"
+          >
+            <FileSpreadsheet size={14} /> {exportingXlsx ? 'Exporting…' : 'Export Excel'}
+          </button>
+
+          <button
             id="btn-save-scenario"
             className={dirty ? 'btn btn-primary' : 'btn btn-dark'}
             onClick={handleSave}
             disabled={saving || !scenario}
           >
-            <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save Changes' : 'Saved'}
+            <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
           </button>
 
-          <button id="btn-clone-scenario" className="btn btn-dark" onClick={handleClone} disabled={!scenario}>
+          <button id="btn-clone-scenario" className="btn btn-dark" onClick={handleClone} disabled={!scenario} title="Clone scenario">
             <Copy size={14} /> Clone
           </button>
 
-          {scenario && (
-            <a className="btn btn-dark" href={api.exportCsvUrl(scenario.id)} download>
-              <Download size={14} /> CSV
-            </a>
-          )}
-
-          <button className="btn btn-dark" onClick={handleExportJson} disabled={!scenario}>
-            <Download size={14} /> JSON
-          </button>
-
-          <button className="btn btn-dark" onClick={() => csvInputRef.current?.click()} disabled={!scenario}>
-            <Upload size={14} /> Import CSV
+          <button className="btn btn-dark" onClick={() => csvInputRef.current?.click()} disabled={!scenario} title="Import accounts from CSV">
+            <Upload size={14} /> Import
           </button>
           <input
             ref={csvInputRef}
@@ -263,7 +281,7 @@ export function App() {
         </div>
       </header>
 
-      {/* Secondary Navigation & Calculation Mode Ribbon */}
+      {/* Streamlined Navigation Ribbon */}
       <div className="control-ribbon">
         <nav className="nav-tabs" aria-label="Workspace Views">
           <button
@@ -271,46 +289,61 @@ export function App() {
             className={`nav-tab ${activeTab === 'overview' ? 'active' : ''}`}
             onClick={() => setActiveTab('overview')}
           >
-            <BarChart3 size={15} /> Overview &amp; 6-Model Matrix
-          </button>
-          <button
-            id="tab-research"
-            className={`nav-tab ${activeTab === 'research' ? 'active' : ''}`}
-            onClick={() => setActiveTab('research')}
-          >
-            <Activity size={15} /> Queueing · MC · DRO · Pareto
+            <BarChart3 size={15} /> Capacity Plan
           </button>
           <button
             id="tab-portfolio"
             className={`nav-tab ${activeTab === 'portfolio' ? 'active' : ''}`}
             onClick={() => setActiveTab('portfolio')}
           >
-            <Briefcase size={15} /> Portfolio &amp; Workforce
+            <Briefcase size={15} /> Accounts &amp; Supply
           </button>
           <button
             id="tab-teams"
             className={`nav-tab ${activeTab === 'teams' ? 'active' : ''}`}
             onClick={() => setActiveTab('teams')}
           >
-            <Users size={15} /> Teams &amp; Roster MILP
+            <Users size={15} /> Teams &amp; Roster
           </button>
-          <button
-            id="tab-whatif"
-            className={`nav-tab ${activeTab === 'whatif' ? 'active' : ''}`}
-            onClick={() => setActiveTab('whatif')}
-          >
-            <Sliders size={15} /> What-If &amp; Headroom
-          </button>
+
+          {advancedMode && (
+            <>
+              <button
+                id="tab-research"
+                className={`nav-tab ${activeTab === 'research' ? 'active' : ''}`}
+                onClick={() => setActiveTab('research')}
+              >
+                <Activity size={15} /> Research Charts
+              </button>
+              <button
+                id="tab-whatif"
+                className={`nav-tab ${activeTab === 'whatif' ? 'active' : ''}`}
+                onClick={() => setActiveTab('whatif')}
+              >
+                <Sliders size={15} /> What-If &amp; Headroom
+              </button>
+            </>
+          )}
         </nav>
 
         <div className="ribbon-right">
-          {scenario && (
+          <button
+            id="btn-toggle-advanced"
+            className={`btn btn-sm ${advancedMode ? 'btn-primary' : ''}`}
+            onClick={() => toggleAdvancedMode(!advancedMode)}
+            title="Show/hide all 6 research models, queueing/MC/DRO/Pareto charts, and What-If simulator"
+          >
+            <FlaskConical size={13} />
+            {advancedMode ? 'Advanced OR: On' : 'Advanced OR'}
+          </button>
+
+          {advancedMode && scenario && (
             <button
               id="btn-methodology-drawer"
-              className="btn"
+              className="btn btn-sm"
               onClick={() => setDrawerOpen(true)}
             >
-              <BookOpen size={14} />
+              <BookOpen size={13} />
               Parameters ({scenario.parameters.preset})
             </button>
           )}
@@ -323,7 +356,7 @@ export function App() {
 
         {!scenario || !comparison ? (
           <div className="panel" style={{ textAlign: 'center', padding: 48, color: 'var(--ink-secondary)' }}>
-            Loading algorithmic modeling engines…
+            Loading capacity plan…
           </div>
         ) : (
           <div style={{ opacity: computing ? 0.85 : 1, transition: 'opacity 0.15s ease', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -334,13 +367,8 @@ export function App() {
                 onSelectModel={setSelectedModelId}
                 calculationMode={scenario.calculation_mode}
                 onChangeMode={handleChangeMode}
-              />
-            )}
-
-            {activeTab === 'research' && (
-              <ResearchChartsView
-                comparison={comparison}
-                onApplyParetoStaffing={handleApplyParetoStaffing}
+                advancedMode={advancedMode}
+                onEnableAdvanced={() => toggleAdvancedMode(true)}
               />
             )}
 
@@ -356,12 +384,18 @@ export function App() {
               />
             )}
 
-            {activeTab === 'whatif' && <WhatIfSimulator scenario={scenario} />}
+            {activeTab === 'research' && advancedMode && (
+              <ResearchChartsView
+                comparison={comparison}
+                onApplyParetoStaffing={handleApplyParetoStaffing}
+              />
+            )}
+
+            {activeTab === 'whatif' && advancedMode && <WhatIfSimulator scenario={scenario} />}
           </div>
         )}
       </main>
 
-      {/* Progressive Disclosure Methodology & Parameter Tuning Drawer */}
       {scenario && (
         <MethodologyDrawer
           open={drawerOpen}
