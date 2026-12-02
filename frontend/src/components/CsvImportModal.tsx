@@ -14,18 +14,20 @@ interface Props {
 }
 
 const SAMPLE_PEOPLE_CSV = [
-  'name,role,team,fte,max_concurrent_accounts,AWS,Azure,Google Cloud,Kubernetes',
+  'name (required),role,team,fte,max_concurrent_accounts,AWS,Azure,Google Cloud,Kubernetes',
   'Mikko Korhonen,senior,AWS & Multi-Cloud Squad,1.0,3,5,3.5,3.5,4.5',
   'Laura Nieminen,regular,AWS & Multi-Cloud Squad,1.0,3,4.5,2.5,3,3.5',
   'Sami Virtanen,senior,Kubernetes & GCP Squad,1.0,3,4,3,5,5',
   'Veera Salonen,regular,Azure Cloud Squad,0.8,2,2.5,4.5,2,3.5',
+  'Minimal Optional Example,,,,,4,,,3',
 ].join('\n');
 
 const SAMPLE_CUSTOMERSHIPS_CSV = [
-  'name,budget_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month',
+  'name (required),budget_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month',
   'NordBank AWS Landing Zone,monetary,48000,5,AWS & Multi-Cloud Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen,true,1,6',
   'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & GCP Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,Sami Virtanen,true,1,6',
   'NordicRetail Azure Modernization,monetary,31000,2,Azure Cloud Squad,AWS:1.5;Azure:4.5;Google Cloud:1.5;Kubernetes:3,Veera Salonen,false,2,6',
+  'Minimal Optional Account,,25000,3,,,,,,',
 ].join('\n');
 
 function downloadCsvFile(filename: string, content: string) {
@@ -222,24 +224,30 @@ export const CsvImportModal: React.FC<Props> = ({
         </div>
 
         {/* Column Guide */}
-        <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginBottom: 14, lineHeight: 1.55 }}>
+        <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginBottom: 14, lineHeight: 1.6 }}>
+          <div style={{ marginBottom: 6 }}>
+            <span className="badge badge-teal" style={{ marginRight: 6 }}>Only name is mandatory</span>
+            All other columns are optional and can be left blank or omitted.
+          </div>
           {tab === 'people' ? (
             <>
-              <strong>Expected columns:</strong>{' '}
-              <code className="mono">name, role, team, fte, max_concurrent_accounts</code> + skills on a <strong>1–5</strong> scale
+              <strong>Columns:</strong>{' '}
+              <code className="mono">name*</code>, <code className="mono">role</code> (default <code>regular</code>),{' '}
+              <code className="mono">team</code>, <code className="mono">fte</code> (default <code>1.0</code>),{' '}
+              <code className="mono">max_concurrent_accounts</code> (default <code>3</code>)
               <br />
-              • <strong>Wide matrix</strong>: put each skill as its own column (e.g. <code>AWS, Azure, Kubernetes</code> scored <code>1–5</code>)
-              <br />
-              • <strong>Compact</strong>: or use a single <code>skill_weights</code> column like <code>AWS:5;Kubernetes:4</code>
+              • <strong>Skills (1–5)</strong>: add columns like <code>AWS, Azure, Google Cloud, Kubernetes</code> (leave blank if N/A) or use <code>skill_weights</code> (e.g. <code>AWS:5;Kubernetes:4</code>)
             </>
           ) : (
             <>
-              <strong>Expected columns:</strong>{' '}
-              <code className="mono">name, budget_type, monthly_budget, complexity_tier, preferred_team, required_skill_weights, mandatory_people</code>
+              <strong>Columns:</strong>{' '}
+              <code className="mono">name*</code>, <code className="mono">monthly_budget</code> (default <code>20000</code>),{' '}
+              <code className="mono">complexity_tier</code> (<code>1–5</code>, default <code>3</code>),{' '}
+              <code className="mono">budget_type</code> (<code>monetary</code>/<code>hours</code>),{' '}
+              <code className="mono">preferred_team</code>, <code className="mono">required_skill_weights</code>,{' '}
+              <code className="mono">mandatory_people</code>
               <br />
-              • <strong>budget_type</strong>: <code>monetary</code> or <code>hours</code> · <strong>complexity_tier</strong> &amp; skills: <strong>1–5</strong>
-              <br />
-              • <strong>mandatory_people</strong>: person names separated by <code>;</code> or <code>|</code> (import People first to auto-link!)
+              • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>3/5</code>). Import People first to match <code>mandatory_people</code> by name.
             </>
           )}
         </div>

@@ -267,8 +267,15 @@ def _detect_csv_delimiter(text: str) -> str:
     return ","
 
 
+def _clean_header(key: str) -> str:
+    k = (key or "").strip().lower()
+    if "(" in k:
+        k = k.split("(", 1)[0].strip()
+    return k.rstrip("*").strip()
+
+
 def _norm_row(row: dict) -> dict[str, str]:
-    return {(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if k is not None}
+    return {_clean_header(k): (v or "").strip() for k, v in row.items() if k is not None}
 
 
 def _parse_float(raw: str, default: float) -> float:
@@ -440,7 +447,7 @@ async def import_roster_csv(
             if not orig_key or orig_val is None:
                 continue
             k_clean = orig_key.strip()
-            if k_clean.lower() in KNOWN_ROSTER_META_COLS:
+            if _clean_header(k_clean) in KNOWN_ROSTER_META_COLS:
                 continue
             v_clean = str(orig_val).strip()
             if not v_clean:

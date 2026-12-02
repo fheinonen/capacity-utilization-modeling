@@ -227,8 +227,9 @@ export const localApi = {
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV must include a header row and at least one person');
     const delim = detectDelimiter(lines[0]);
+    const cleanHeader = (h: string) => h.trim().toLowerCase().split('(')[0].replace(/\*+$/, '').trim();
     const rawHeaders = parseCsvLine(lines[0], delim).map((h) => h.trim());
-    const headers = rawHeaders.map((h) => h.toLowerCase());
+    const headers = rawHeaders.map(cleanHeader);
     const imported: RosterMember[] = [];
 
     for (let i = 1; i < lines.length; i++) {
@@ -247,7 +248,7 @@ export const localApi = {
       const sw = parseSkillWeights(row.skill_weights || row.skills || '');
       // Wide Skill Matrix columns (any extra numeric 1-5 column becomes a skill!)
       rawHeaders.forEach((origKey, idx) => {
-        if (!origKey || KNOWN_ROSTER_META_COLS.has(origKey.toLowerCase())) return;
+        if (!origKey || KNOWN_ROSTER_META_COLS.has(cleanHeader(origKey))) return;
         const vStr = (vals[idx] ?? '').trim();
         if (!vStr) return;
         const num = parseNum(vStr, -1);
@@ -287,7 +288,9 @@ export const localApi = {
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV must include header row and at least one customership');
     const delim = detectDelimiter(lines[0]);
-    const headers = parseCsvLine(lines[0], delim).map((h) => h.trim().toLowerCase());
+    const headers = parseCsvLine(lines[0], delim).map((h) =>
+      h.trim().toLowerCase().split('(')[0].replace(/\*+$/, '').trim(),
+    );
     const imported: Customership[] = [];
 
     for (let i = 1; i < lines.length; i++) {
