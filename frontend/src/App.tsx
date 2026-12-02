@@ -305,34 +305,14 @@ export function App() {
 
         <div className="ribbon-right">
           {scenario && (
-            <>
-              <div className="segmented" title="Calculation workflow mode">
-                {(
-                  [
-                    ['demand_driven', 'Demand Sizing'],
-                    ['supply_constrained', 'Supply Cap'],
-                    ['target_utilization', 'Target Util'],
-                  ] as [CalculationMode, string][]
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    className={scenario.calculation_mode === mode ? 'active' : ''}
-                    onClick={() => handleChangeMode(mode)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                id="btn-methodology-drawer"
-                className="btn"
-                onClick={() => setDrawerOpen(true)}
-              >
-                <BookOpen size={14} />
-                Parameters ({scenario.parameters.preset})
-              </button>
-            </>
+            <button
+              id="btn-methodology-drawer"
+              className="btn"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <BookOpen size={14} />
+              Parameters ({scenario.parameters.preset})
+            </button>
           )}
         </div>
       </div>
@@ -352,6 +332,8 @@ export function App() {
                 comparison={comparison}
                 selectedModelId={selectedModelId}
                 onSelectModel={setSelectedModelId}
+                calculationMode={scenario.calculation_mode}
+                onChangeMode={handleChangeMode}
               />
             )}
 

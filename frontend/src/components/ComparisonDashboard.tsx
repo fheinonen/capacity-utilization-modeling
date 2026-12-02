@@ -11,7 +11,12 @@ import {
   YAxis,
 } from 'recharts';
 import { AlertTriangle, CheckCircle2, Info, TrendingUp } from 'lucide-react';
-import type { ComparisonResponse, ModelSummaryMetrics, UtilizationTriple } from '../types/models';
+import type {
+  CalculationMode,
+  ComparisonResponse,
+  ModelSummaryMetrics,
+  UtilizationTriple,
+} from '../types/models';
 import {
   fmtCurrency,
   fmtNum,
@@ -26,7 +31,27 @@ interface Props {
   comparison: ComparisonResponse;
   selectedModelId: string;
   onSelectModel: (id: string) => void;
+  calculationMode: CalculationMode;
+  onChangeMode: (mode: CalculationMode) => void;
 }
+
+const MODE_META: Record<CalculationMode, { label: string; tooltip: string; caption: string }> = {
+  demand_driven: {
+    label: 'Demand Sizing',
+    tooltip: 'Deliver 100% of customership demand; overflow above Max Cap Util is priced as hiring/contractor gap.',
+    caption: '100% demand delivered — overflow above Max Cap Util shows as hiring/contractor recourse.',
+  },
+  supply_constrained: {
+    label: 'Supply Cap',
+    tooltip: 'Hard-cap pools at Max Cap Util with zero overtime; MILP prioritizes high-value accounts and sheds excess to Unserved Hours.',
+    caption: 'Fixed current headcount — hard-capped at Max Cap Util; excess demand becomes Unserved Hours.',
+  },
+  target_utilization: {
+    label: 'Target Util',
+    tooltip: 'Deliver 100% of demand while capping internal capacity at Target Util so burnout risk is priced immediately as hiring need.',
+    caption: '100% demand delivered — internal pool capped at Target Util to surface sustainable hiring gaps.',
+  },
+};
 
 const UtilBars: React.FC<{ triple: UtilizationTriple }> = ({ triple }) => {
   const rows = [
@@ -61,6 +86,8 @@ export const ComparisonDashboard: React.FC<Props> = ({
   comparison,
   selectedModelId,
   onSelectModel,
+  calculationMode,
+  onChangeMode,
 }) => {
   const activeModel: ModelSummaryMetrics =
     comparison.models.find((m) => m.model_id === selectedModelId) ?? comparison.models[0];
@@ -171,9 +198,43 @@ export const ComparisonDashboard: React.FC<Props> = ({
               Click any model row to switch the KPI cards, capacity timeline, and monthly utilization heatmap below
             </p>
           </div>
-          <span className="badge badge-teal">
-            <Info size={12} /> Inspecting: {activeModel.model_name}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 11.5, color: 'var(--ink-muted)', fontWeight: 600 }}>
+                Solver Mode (Det / MILP):
+              </span>
+              <div className="segmented" role="group" aria-label="Calculation Mode">
+                {(Object.keys(MODE_META) as CalculationMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={calculationMode === mode ? 'active' : ''}
+                    title={MODE_META[mode].tooltip}
+                    onClick={() => onChangeMode(mode)}
+                  >
+                    {MODE_META[mode].label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <span className="badge badge-teal">
+              <Info size={12} /> Inspecting: {activeModel.model_name}
+            </span>
+          </div>
+        </div>
+        <div
+          style={{
+            marginBottom: 12,
+            padding: '7px 11px',
+            borderRadius: 6,
+            background: 'var(--bg-canvas)',
+            border: '1px solid var(--border-subtle)',
+            fontSize: 12,
+            color: 'var(--ink-secondary)',
+          }}
+        >
+          <strong style={{ color: 'var(--ink-primary)' }}>{MODE_META[calculationMode].label}:</strong>{' '}
+          {MODE_META[calculationMode].caption}
         </div>
         <div className="table-wrap">
           <table className="data-table">
