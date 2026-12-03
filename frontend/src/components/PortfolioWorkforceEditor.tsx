@@ -420,18 +420,37 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           <div className="three-col">
                             {/* Column 1: 4 Complexity Sub-Factors */}
                             <div>
-                              <div className="field-label" style={{ marginBottom: 8 }}>
+                              <div className="field-label" style={{ marginBottom: 4 }}>
                                 Complexity Sub-Factors (1.0 – 5.0)
                               </div>
+                              <p style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: '0 0 10px', lineHeight: 1.4 }}>
+                                Each score feeds different capacity drivers and rolls up into the 1–5 Tier pill (35% Tech, 25% Scope, 20% Stakeholder, 20% SLA).
+                              </p>
                               {(
                                 [
-                                  ['technical_difficulty', 'Technical Difficulty'],
-                                  ['scope_uncertainty', 'Scope Uncertainty (σ)'],
-                                  ['stakeholder_overhead', 'Stakeholder Overhead'],
-                                  ['sla_criticality', 'SLA Criticality'],
+                                  [
+                                    'technical_difficulty',
+                                    'Technical Difficulty',
+                                    'Main driver of Senior share (65%), Senior mentoring on Regular hours, and Regular learning/rework drag.',
+                                  ],
+                                  [
+                                    'scope_uncertainty',
+                                    'Scope Uncertainty (σ)',
+                                    'Drives effort volatility in Monte Carlo / DRO buffers, queue variance, plus minor Senior share (15%) & mentoring.',
+                                  ],
+                                  [
+                                    'stakeholder_overhead',
+                                    'Stakeholder Overhead',
+                                    'Increases Senior account-touch load and Weinberg context-switching overhead across concurrent accounts.',
+                                  ],
+                                  [
+                                    'sla_criticality',
+                                    'SLA Criticality',
+                                    'Raises Senior share (20%) and tightens the sustainable utilization ceiling & SLA breach threshold in Queueing.',
+                                  ],
                                 ] as const
-                              ).map(([key, label]) => (
-                                <div key={key} className="slider-field" style={{ marginBottom: 8 }}>
+                              ).map(([key, label, hint]) => (
+                                <div key={key} className="slider-field" style={{ marginBottom: 10 }}>
                                   <div className="slider-label">
                                     <span>{label}</span>
                                     <strong className="mono">{c.complexity_factors[key].toFixed(1)}</strong>
@@ -458,6 +477,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       });
                                     }}
                                   />
+                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', lineHeight: 1.35 }}>
+                                    {hint}
+                                  </div>
                                 </div>
                               ))}
                               <div className="form-grid" style={{ marginTop: 8 }}>
