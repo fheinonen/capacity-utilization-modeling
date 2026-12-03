@@ -11,6 +11,7 @@ import {
   type ScenarioDefaults,
 } from '../types/models';
 import { NumericInput, OptionalNumericInput } from './NumericInput';
+import { HelpTip } from './HelpTip';
 
 interface Props {
   scenario: ScenarioConfig;
@@ -38,6 +39,40 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
   const [newSkillWeight, setNewSkillWeight] = useState(4);
 
   const defs: ScenarioDefaults = { ...DEFAULT_SCENARIO_DEFAULTS, ...(scenario.defaults ?? {}) };
+
+  const activeRosterSeniorFte = Number(
+    scenario.roster
+      .filter((m) => m.active && m.role === 'senior')
+      .reduce((acc, m) => acc + m.fte, 0)
+      .toFixed(2),
+  );
+  const activeRosterRegularFte = Number(
+    scenario.roster
+      .filter((m) => m.active && m.role === 'regular')
+      .reduce((acc, m) => acc + m.fte, 0)
+      .toFixed(2),
+  );
+  const rosterDiffersFromPools =
+    scenario.roster.length > 0 &&
+    (Math.abs(activeRosterSeniorFte - scenario.workforce.senior.fte_count) > 0.01 ||
+      Math.abs(activeRosterRegularFte - scenario.workforce.regular.fte_count) > 0.01);
+
+  const syncPoolsFromRoster = () => {
+    onChange({
+      ...scenario,
+      workforce: {
+        ...scenario.workforce,
+        senior: {
+          ...scenario.workforce.senior,
+          fte_count: Math.max(0.5, activeRosterSeniorFte),
+        },
+        regular: {
+          ...scenario.workforce.regular,
+          fte_count: Math.max(0.5, activeRosterRegularFte),
+        },
+      },
+    });
+  };
 
   const updateDefaults = (patch: Partial<ScenarioDefaults>) => {
     onChange({
@@ -182,12 +217,36 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Scenario settings and workforce capacity pools</h2>
+            <h2 className="panel-title with-help">
+              <span>Scenario settings and workforce capacity pools</span>
+              <HelpTip
+                title="How Senior and Regular pools work"
+                summary="These two pools are your aggregate delivery engine; they drive all 6 portfolio models, utilization heatmaps, hiring gaps, and margins."
+                bullets={[
+                  { label: 'Pools vs. Named Roster', text: 'Pools set aggregate FTE, hours, and rates for portfolio forecasting. Named people in Teams & people inherit working-time rules from their pool, but editing pool FTE does not add/remove named people.' },
+                  { label: 'Net available hours', text: 'FTE × Nominal h/mo × (1 − PTO % − Admin %). This is your real monthly delivery supply.' },
+                  { label: 'Target vs. Max cap util %', text: 'Target Util % sets your healthy hiring benchmark; Max Cap Util % is the hard overload ceiling.' },
+                  { label: 'Why Seniors & Regulars couple', text: 'High-complexity accounts pull Senior share up, AND every Regular hour adds Brooks’ Law mentoring/review load onto Seniors.' },
+                ]}
+                tip="If you edited individual people in Teams & people, click Sync FTE from roster to align pool headcounts."
+              />
+            </h2>
             <p className="panel-subtitle">
               Configure Senior and Regular FTE supply, working hours, PTO and admin deductions, utilization targets, and rate cards
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            {rosterDiffersFromPools && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ height: 34 }}
+                onClick={syncPoolsFromRoster}
+                title={`Set pool FTE to match active named roster (${activeRosterSeniorFte} Senior / ${activeRosterRegularFte} Regular)`}
+              >
+                Sync FTE from roster ({activeRosterSeniorFte} S / {activeRosterRegularFte} R)
+              </button>
+            )}
             <div style={{ minWidth: 200, flex: '1 1 200px' }}>
               <span className="field-label">Scenario name</span>
               <input
@@ -238,8 +297,26 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
             return (
               <div key={roleKey}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                  <h3 style={{ fontSize: 14.5, color: isSenior ? 'var(--accent-primary)' : 'var(--accent-blue)' }}>
-                    {isSenior ? 'Senior capacity pool' : 'Regular capacity pool'}
+                  <h3 className="with-help" style={{ fontSize: 14.5, color: isSenior ? 'var(--accent-primary)' : 'var(--accent-blue)' }}>
+                    <span>{isSenior ? 'Senior capacity pool' : 'Regular capacity pool'}</span>
+                    <HelpTip
+                      title={isSenior ? 'Senior capacity pool' : 'Regular capacity pool'}
+                      summary={
+                        isSenior
+                          ? 'Seniors lead architecture, high-complexity delivery (Tier 4–5), critical SLAs, and review/mentor Regular engineers.'
+                          : 'Regular engineers deliver the bulk of routine and moderate cloud operations (Tier 1–3) and scale your delivery leverage.'
+                      }
+                      bullets={[
+                        { label: 'Headcount (FTE)', text: 'Lower FTE increases both utilization and context-switching overhead because each person covers more accounts.' },
+                        { label: 'Bill & Cost rate', text: 'Default hourly rate for customers without custom rates, and fully loaded internal hourly cost for margin calculations.' },
+                        {
+                          label: isSenior ? 'Hidden mentoring load' : 'Complexity drag',
+                          text: isSenior
+                            ? 'Regular billable hours automatically add non-billable mentoring/review load onto Seniors.'
+                            : 'High technical difficulty accounts add extra learning/rework overhead for Regulars.',
+                        },
+                      ]}
+                    />
                   </h3>
                   <span className={isSenior ? 'badge badge-teal' : 'badge badge-blue'}>
                     Net avail {netPct}% ({availPerFte}h / FTE / mo)
@@ -330,8 +407,17 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
         <div className="sub-region" style={{ marginTop: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             <div>
-              <h3 style={{ fontSize: 14, marginBottom: 2 }}>
-                Default values for new entries and blank CSV columns
+              <h3 className="with-help" style={{ fontSize: 14, marginBottom: 2 }}>
+                <span>Default values for new entries and blank CSV columns</span>
+                <HelpTip
+                  title="Scenario defaults"
+                  summary="Saves time when building a plan from scratch or importing sparse spreadsheets where only names are filled in."
+                  bullets={[
+                    { label: 'Max accounts / person', text: 'Hard cap on how many concurrent customers the roster solver assigns to one engineer.' },
+                    { label: 'Apply to all people', text: 'Bulk-updates every existing engineer in this scenario to the current default max accounts.' },
+                    { label: 'CSV fallback', text: 'Any blank optional column in an uploaded CSV automatically inherits these defaults.' },
+                  ]}
+                />
               </h3>
               <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                 Applied automatically when adding a customer, adding a person, or importing CSVs with blank optional cells
@@ -416,7 +502,18 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Customer portfolio</h2>
+            <h2 className="panel-title with-help">
+              <span>Customer portfolio</span>
+              <HelpTip
+                title="Managing your customer portfolio"
+                summary="Each active row generates Senior and Regular hours, mentoring overhead, and monthly revenue across the planning horizon."
+                bullets={[
+                  { label: 'Expand row (>)', text: 'Click the left arrow on any customer to set custom Senior/Regular hourly rates, Hybrid Fixed-Fee + T&M splits, complexity sub-factors, skills, and mandatory staff.' },
+                  { label: 'Active toggle', text: 'Uncheck a customer to pause or simulate losing an account without deleting it.' },
+                  { label: 'Timeline', text: 'Click Ongoing to switch a customer to a dated engagement (e.g. M2–M5) for project peaks.' },
+                ]}
+              />
+            </h2>
             <p className="panel-subtitle">
               Expand any row to edit customer-specific rates, fixed-fee vs. T&amp;M split, complexity sub-factors, skill demand, and mandatory staff
             </p>
@@ -440,12 +537,60 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 <th style={{ width: 28 }}></th>
                 <th>Active</th>
                 <th>Customer</th>
-                <th>Responsible teams</th>
-                <th>Contract</th>
+                <th>
+                  <span className="with-help">
+                    <span>Responsible teams</span>
+                    <HelpTip
+                      title="Responsible teams (1 or more)"
+                      summary="Assign one or multiple squads responsible for delivering this customer."
+                      bullets={[
+                        { label: 'Joint ownership', text: 'Engineers in any selected team are treated as in-team with zero cross-team penalty.' },
+                        { label: 'Any team', text: 'Leave empty if any squad can pick up the customer based purely on skills and availability.' },
+                      ]}
+                    />
+                  </span>
+                </th>
+                <th>
+                  <span className="with-help">
+                    <span>Contract</span>
+                    <HelpTip
+                      title="Contract structures"
+                      summary="Determines how hours translate into revenue and how overruns or capacity caps behave."
+                      bullets={[
+                        { label: 'Retainer / T&M Cap', text: 'Billed hourly up to the monthly budget or hours cap.' },
+                        { label: 'Fixed Fee', text: 'Monthly revenue stays flat even if effort or rework spikes; overruns cut margin directly.' },
+                        { label: 'Hybrid (Fixed + T&M)', text: 'Combines a protected Fixed-Fee Run/SLA base with a flexible T&M Continuous Dev stream.' },
+                      ]}
+                      tip="Expand a row to set per-customer Senior/Regular hourly rates that override the global pool rates."
+                    />
+                  </span>
+                </th>
                 <th className="num">Monthly commercials</th>
-                <th>Complexity (1–5)</th>
+                <th>
+                  <span className="with-help">
+                    <span>Complexity (1–5)</span>
+                    <HelpTip
+                      title="Complexity tiers and sub-factors"
+                      summary="Quickly sets how demanding an account is: 1 (routine) to 5 (mission-critical)."
+                      bullets={[
+                        { label: 'Senior share', text: 'Higher tiers require more Senior engineers and create more mentoring load on Regular hours.' },
+                        { label: 'Volatility & SLAs', text: 'Higher tiers widen Monte Carlo / DRO risk buffers and tighten queueing ceilings.' },
+                        { label: 'Fine-tuning', text: 'Expand the row to adjust Technical Difficulty, Scope Uncertainty, Stakeholder Overhead, and SLA Criticality individually.' },
+                      ]}
+                    />
+                  </span>
+                </th>
                 <th>Timeline</th>
-                <th>Mandatory people</th>
+                <th>
+                  <span className="with-help">
+                    <span>Mandatory people</span>
+                    <HelpTip
+                      title="Mandatory people pins"
+                      summary="Hard constraint for the monthly roster optimizer: guarantees selected named engineers are assigned to this customer."
+                      tip="Expand the row to check or uncheck mandatory people. Pinning too many accounts on one person overrides their max-account limit."
+                    />
+                  </span>
+                </th>
                 <th style={{ width: 42 }}></th>
               </tr>
             </thead>

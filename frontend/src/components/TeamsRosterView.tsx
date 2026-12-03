@@ -11,6 +11,7 @@ import {
   type TeamConfig,
 } from '../types/models';
 import { fmtNum, fmtPct, utilColor } from './FormatUtils';
+import { HelpTip } from './HelpTip';
 import { NumericInput } from './NumericInput';
 
 interface Props {
@@ -158,9 +159,18 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h2 className="panel-title with-help">
               <Users size={17} color="var(--accent-primary)" />
-              Delivery teams and weighted skill balance
+              <span>Delivery teams and weighted skill balance</span>
+              <HelpTip
+                title="Team balance score and MILP rebalancer"
+                summary="Scores each squad from 0 to 100 based on how closely its members match your target seniority mix and required cloud competencies."
+                bullets={[
+                  { label: 'Target SR %', text: 'Your desired Senior share inside that squad (e.g. 35%).' },
+                  { label: 'Amber skill bars', text: 'Highlight competency gaps (>15% below target) where the squad may struggle or need cross-team help.' },
+                  { label: 'Auto-balance teams (MILP)', text: 'Previews a mathematically balanced squad shuffle while keeping mandatory customer-pinned people with their responsible teams. Nothing changes until you click Apply rebalance.' },
+                ]}
+              />
             </h2>
             <p className="panel-subtitle">
               Track each squad&apos;s Senior/Regular ratio, weighted competency profile, skill gaps, and run the HiGHS MILP rebalancer
@@ -340,7 +350,19 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Monthly account assignments (auto-optimized)</h2>
+            <h2 className="panel-title with-help">
+              <span>Monthly account assignments (auto-optimized)</span>
+              <HelpTip
+                title="How the monthly assignment solver works"
+                summary="Automatically allocates Senior and Regular hours from your named roster to every active customer for the selected month."
+                bullets={[
+                  { label: 'Mandatory pins (lock icon)', text: 'Always honored first as hard constraints.' },
+                  { label: 'Responsible teams', text: 'Prefers engineers belonging to any of the customer’s responsible teams; borrowing outside counts as a cross-team assignment.' },
+                  { label: 'Skill match & Max accounts', text: 'Matches 1–5 skill ratings against customer skill weights while respecting each engineer’s max concurrent accounts cap.' },
+                  { label: 'Unassigned shortfall', text: 'Hours no eligible engineer could absorb within Max Cap Util. A direct signal to hire or relax account caps.' },
+                ]}
+              />
+            </h2>
             <p className="panel-subtitle">
               Assigns Senior and Regular hours honoring mandatory people pins, cloud skill weights, and squad affinity
             </p>
@@ -484,7 +506,19 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
         {/* Section 3: Editable Roster & Person Skill Weighting */}
         <div className="panel-header sub-region" style={{ marginTop: 8 }}>
           <div>
-            <h3 className="panel-title">Named team roster and skill weighting</h3>
+            <h3 className="panel-title with-help">
+              <span>Named team roster and skill weighting</span>
+              <HelpTip
+                title="Managing your named roster"
+                summary="Lists individual engineers used for monthly customer staffing and team balancing."
+                bullets={[
+                  { label: 'FTE (0.2–1.0)', text: 'Working-time share (e.g. 0.8 for a 4-day week). Nominal hours and PTO/admin deductions come from the person’s role pool.' },
+                  { label: 'Max accounts', text: 'Caps concurrent customer assignments to protect focus and limit context switching.' },
+                  { label: 'Weighted skills (1–5)', text: 'Click Edit weights to rate cloud skills (1 = basic, 5 = expert) or add custom skills.' },
+                ]}
+                tip="If you add or remove people here, use Sync FTE from roster on the Customers & supply tab to keep the 6 aggregate models in sync."
+              />
+            </h3>
             <p className="panel-subtitle">
               Edit each person&apos;s team, role, FTE, max concurrent accounts, and 1–5 skill ratings
             </p>

@@ -26,6 +26,7 @@ import {
   riskBadgeClass,
   utilColor,
 } from './FormatUtils';
+import { HelpTip } from './HelpTip';
 
 interface Props {
   comparison: ComparisonResponse;
@@ -118,7 +119,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
       {/* Hero: Unified Architectural Capacity Ledger Band */}
       <section className="ledger-band" aria-label="Capacity balance summary">
         <div className="ledger-cell">
-          <div className="ledger-label">Senior effective load</div>
+          <div className="ledger-label with-help">
+            <span>Senior effective load</span>
+            <HelpTip
+              title="Three-tier Senior utilization"
+              summary="Measures how heavily Senior engineers are loaded after accounting for time off, mentoring Regulars, and switching between accounts."
+              bullets={[
+                { label: 'Gross billable', text: 'Billable hours divided by total paid nominal hours (e.g. 160h/FTE).' },
+                { label: 'Net available', text: 'Billable hours divided by real delivery hours left after PTO, holidays, and internal admin.' },
+                { label: 'Effective load', text: 'Net billable plus Brooks’ Law mentoring/reviews for Regulars and Weinberg context-switching across accounts.' },
+              ]}
+              tip="Manager rule of thumb: keep Effective Load under 85%. Above 95%, review queues spike and SLAs slip."
+            />
+          </div>
           <div className="ledger-figure" style={{ color: utilColor(activeModel.senior_util.effective_cognitive) }}>
             {fmtPct(activeModel.senior_util.effective_cognitive)}
           </div>
@@ -126,7 +139,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
         </div>
 
         <div className="ledger-cell">
-          <div className="ledger-label">Regular effective load</div>
+          <div className="ledger-label with-help">
+            <span>Regular effective load</span>
+            <HelpTip
+              title="Regular pool utilization and drag"
+              summary="Tracks delivery load on Regular engineers, including non-billable learning/rework friction on high-complexity accounts."
+              bullets={[
+                { label: 'Complexity drag', text: 'Tier 4–5 accounts add extra learning/rework hours for Regulars.' },
+                { label: 'Context switching', text: 'More concurrent accounts per FTE inflates non-billable overhead.' },
+                { label: 'Senior coupling', text: 'Every hour of Regular work also adds mentoring/review hours onto the Senior pool.' },
+              ]}
+              tip="If Regulars look busy while Seniors are overloaded, hiring only Regulars can actually worsen the Senior bottleneck."
+            />
+          </div>
           <div className="ledger-figure" style={{ color: utilColor(activeModel.regular_util.effective_cognitive) }}>
             {fmtPct(activeModel.regular_util.effective_cognitive)}
           </div>
@@ -134,7 +159,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
         </div>
 
         <div className="ledger-cell">
-          <div className="ledger-label">Peak required headcount</div>
+          <div className="ledger-label with-help">
+            <span>Peak required headcount</span>
+            <HelpTip
+              title="Peak required headcount and hiring gap"
+              summary="Shows the FTE needed in the busiest month of the planning horizon so you hit your Target Util % without burnout."
+              bullets={[
+                { label: 'Positive gap (+FTE)', text: 'Hiring or contractor capacity needed to meet demand sustainably.' },
+                { label: 'Negative gap (-FTE)', text: 'Available headroom you can use to onboard new customers.' },
+                { label: 'Senior mix', text: 'Recommended share of Senior billable hours driven by your portfolio’s complexity tiers.' },
+              ]}
+              tip="Use the What-if sizing tab (under All 6 models) to test hiring plans or new pipeline deals."
+            />
+          </div>
           <div className="ledger-figure">
             {fmtNum(activeModel.peak_senior_required_fte, 1)} S{' '}
             <span style={{ color: 'var(--ink-muted)', fontWeight: 400 }}>/</span>{' '}
@@ -156,7 +193,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
         </div>
 
         <div className="ledger-cell">
-          <div className="ledger-label">Horizon gross margin</div>
+          <div className="ledger-label with-help">
+            <span>Horizon gross margin</span>
+            <HelpTip
+              title="Gross margin, contract mix, and SLA risk"
+              summary="Total revenue minus internal delivery cost (and any contractor overflow) across the full planning horizon."
+              bullets={[
+                { label: 'Fixed vs. T&M', text: 'Fixed-fee revenue stays flat even when effort rises; T&M scales with billable hours.' },
+                { label: 'SLA risk', text: 'Estimated probability that queues or overload breach response targets during peak months.' },
+                { label: 'Unserved hours', text: 'Appears in Supply cap mode when current headcount cannot absorb all T&M work.' },
+              ]}
+              tip="Watch for high margin paired with high SLA risk; that usually means the team is understaffed and burning out."
+            />
+          </div>
           <div className="ledger-figure">{fmtNum(activeModel.margin_pct, 1)}%</div>
           <div className="ledger-meta">
             <span className="tnum" style={{ fontWeight: 600, color: 'var(--ink-primary)' }}>
@@ -188,7 +237,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
           <section className="panel">
             <div className="panel-header" style={{ marginBottom: 14 }}>
               <div>
-                <h2 className="panel-title">Staffing range across models</h2>
+                <h2 className="panel-title with-help">
+                  <span>Staffing range across models</span>
+                  <HelpTip
+                    title="How to use the staffing range"
+                    summary="Different planning assumptions produce a low-to-high staffing corridor. Click any card to update the top ledger and charts."
+                    bullets={[
+                      { label: 'Baseline plan', text: 'Expected workload assuming steady demand, mentoring, and context switching.' },
+                      { label: 'Optimized mix (MILP)', text: 'Mathematically shifts Senior/Regular hours within safe bounds to maximize margin.' },
+                      { label: 'Risk-buffered (P90 / DRO)', text: 'Adds headcount buffer to survive correlated incident spikes and scope creep 90% of the time (or worst-case DRO).' },
+                    ]}
+                    tip="Budget between Baseline and P90 for steady growth; lean toward P90/DRO when SLA penalties are strict."
+                  />
+                </h2>
                 <p className="panel-subtitle">
                   Compare the baseline cognitive plan, the margin-optimized mix, and risk-buffered staffing. Select any plan to update the charts below.
                 </p>
@@ -256,8 +317,17 @@ export const ComparisonDashboard: React.FC<Props> = ({
             <section className="panel">
               <div className="panel-header">
                 <div>
-                  <h3 className="panel-title">
-                    Monthly {chartRole === 'senior' ? 'Senior' : 'Regular'} hours vs. supply
+                  <h3 className="panel-title with-help">
+                    <span>Monthly {chartRole === 'senior' ? 'Senior' : 'Regular'} hours vs. supply</span>
+                    <HelpTip
+                      title="Reading the capacity vs. supply chart"
+                      summary="Compares stacked monthly demand against the black line showing your real available delivery hours (after PTO and internal admin)."
+                      bullets={[
+                        { label: 'Blue bar', text: 'Direct customer billable hours.' },
+                        { label: 'Amber / light bar', text: 'Hidden non-billable load (mentoring, complexity drag, context switching, or risk buffer).' },
+                        { label: 'Black line', text: 'Available supply from your current FTE pool. Whenever the total bar exceeds this line, the pool is over 100% effective load.' },
+                      ]}
+                    />
                   </h3>
                   <p className="panel-subtitle">Billable demand plus mentoring and switching overhead against available capacity</p>
                 </div>
@@ -369,15 +439,37 @@ export const ComparisonDashboard: React.FC<Props> = ({
           <section className="panel">
             <div className="panel-header">
               <div>
-                <h2 className="panel-title">Six-algorithm comparison matrix</h2>
+                <h2 className="panel-title with-help">
+                  <span>Six-algorithm comparison matrix</span>
+                  <HelpTip
+                    title="Why six different models?"
+                    summary="No single formula captures every delivery risk. Comparing all six reveals where steady-state plans diverge from risk-adjusted reality."
+                    bullets={[
+                      { label: 'Deterministic & MILP', text: 'Your baseline plan and margin-optimal Senior/Regular split.' },
+                      { label: 'Kingman Queueing', text: 'Adds congestion rework when utilization nears the SLA cliff.' },
+                      { label: 'Monte Carlo (P90) & DRO', text: 'Protects against correlated demand spikes and wrong complexity estimates.' },
+                      { label: 'Pareto Frontier', text: 'Finds the knee-point staffing mix balancing profit margin against SLA risk.' },
+                    ]}
+                    tip="Click any model row to inspect its numbers in the top ledger and monthly heatmap."
+                  />
+                </h2>
                 <p className="panel-subtitle">
                   Select any model row to inspect its capacity ledger, monthly timelines, and utilization heatmap
                 </p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', maxWidth: '100%' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', maxWidth: '100%' }}>
-                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)', fontWeight: 500 }}>
-                    Solver mode (Det / MILP):
+                  <span className="with-help" style={{ fontSize: 12, color: 'var(--ink-secondary)', fontWeight: 500 }}>
+                    <span>Solver mode (Det / MILP):</span>
+                    <HelpTip
+                      title="Choosing a solver mode"
+                      summary="Controls how the Deterministic and MILP engines handle demand that exceeds your current headcount."
+                      bullets={[
+                        { label: 'Demand sizing', text: 'Delivers 100% of customer work; overflow above Max Cap Util is priced as hiring or contractor gap.' },
+                        { label: 'Supply cap', text: 'Freezes headcount at Max Cap Util. Protects Fixed-Fee SLAs first and reports excess T&M as Unserved Hours.' },
+                        { label: 'Target util', text: 'Caps internal load at your healthy Target Util % so sustainable hiring gaps surface early.' },
+                      ]}
+                    />
                   </span>
                   <div className="segmented" role="group" aria-label="Calculation mode">
                     {(Object.keys(MODE_META) as CalculationMode[]).map((mode) => (
@@ -533,7 +625,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
           <section className="panel">
             <div className="panel-header">
               <div>
-                <h3 className="panel-title">Monthly three-tier utilization heatmap ({activeModel.model_name})</h3>
+                <h3 className="panel-title with-help">
+                  <span>Monthly three-tier utilization heatmap ({activeModel.model_name})</span>
+                  <HelpTip
+                    title="Reading heatmap colors"
+                    summary="Spots seasonal peaks, dated project overlaps, and ramp-up pressure across every month."
+                    bullets={[
+                      { label: 'Green (< 68%)', text: 'Comfortable headroom for onboarding or internal tech debt.' },
+                      { label: 'Blue (68–84%)', text: 'Healthy sustainable operating zone.' },
+                      { label: 'Amber (85–94%)', text: 'Tight capacity; little slack for incidents or PTO.' },
+                      { label: 'Red (95%+)', text: 'Overloaded; expect queue delays, overtime, or missed SLAs.' },
+                    ]}
+                  />
+                </h3>
                 <p className="panel-subtitle">Gross billable, net available, and effective cognitive load month by month</p>
               </div>
             </div>
@@ -620,7 +724,19 @@ export const ComparisonDashboard: React.FC<Props> = ({
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h3 className="panel-title">Customer pricing and commercial breakdown (avg / month)</h3>
+              <h3 className="panel-title with-help">
+                <span>Customer pricing and commercial breakdown (avg / month)</span>
+                <HelpTip
+                  title="Per-customer commercial economics"
+                  summary="Shows monthly profitability per customer after factoring in their specific rate card, contract structure, and cognitive overhead."
+                  bullets={[
+                    { label: 'Rates (S / R)', text: 'Effective Senior and Regular hourly billing rates (custom override or global pool default).' },
+                    { label: 'Fixed-fee vs. T&M rev', text: 'Separates predictable Run/SLA fixed fees from variable Continuous Dev T&M billing.' },
+                    { label: 'Cost & Margin %', text: 'Includes billable hours plus attributed mentoring and context-switching cost.' },
+                  ]}
+                  tip="Red or amber margins usually point to underpriced Fixed-Fee Run contracts or overly complex accounts billed at standard rates."
+                />
+              </h3>
               <p className="panel-subtitle">
                 Per-customer Senior and Regular rate card, fixed-fee Run vs. T&amp;M Continuous Dev revenue, hours, and gross margin
               </p>

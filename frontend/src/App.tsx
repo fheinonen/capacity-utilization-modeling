@@ -17,6 +17,7 @@ import {
 import { api } from './api/client';
 import { ComparisonDashboard } from './components/ComparisonDashboard';
 import { CsvImportModal, type CsvImportTab } from './components/CsvImportModal';
+import { HelpTip } from './components/HelpTip';
 import { MethodologyDrawer } from './components/MethodologyDrawer';
 import { PortfolioWorkforceEditor } from './components/PortfolioWorkforceEditor';
 import { ResearchChartsView } from './components/ResearchChartsView';
@@ -498,6 +499,18 @@ export function App() {
               Model parameters ({scenario.parameters.preset})
             </button>
           )}
+
+          <HelpTip
+            title="Manager quick-start guide"
+            summary="Use the tabs from left to right to plan delivery capacity, balance squads, and stress-test hiring decisions."
+            bullets={[
+              { label: 'Capacity plan', text: 'Your executive dashboard showing Senior/Regular load, hiring gaps, margin, and SLA risk.' },
+              { label: 'Customers & supply', text: 'Edit Senior/Regular pools, rate cards, Hybrid Fixed-Fee + T&M contracts, complexity, and responsible teams.' },
+              { label: 'Teams & people', text: 'Manage squads, named engineers, skill ratings, auto-optimized monthly assignments, and team rebalancing.' },
+              { label: 'All 6 models toggle', text: 'Unlocks the full 6-engine matrix, Risk & frontier charts, What-if sizing simulator, and Model parameters drawer.' },
+            ]}
+            tip="Use Duplicate before experimenting so you can compare scenarios side by side, or Export Excel for a 5-sheet live-formula workbook."
+          />
         </div>
       </div>
 

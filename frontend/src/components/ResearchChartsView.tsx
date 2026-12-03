@@ -21,6 +21,7 @@ import {
 import { Check, Sparkles } from 'lucide-react';
 import type { ComparisonResponse } from '../types/models';
 import { fmtNum, fmtPct, riskBadgeClass } from './FormatUtils';
+import { HelpTip } from './HelpTip';
 
 interface Props {
   comparison: ComparisonResponse;
@@ -59,7 +60,19 @@ export const ResearchChartsView: React.FC<Props> = ({ comparison, onApplyParetoS
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Kingman VUT / Erlang-C utilization cliff</h2>
+              <h2 className="panel-title with-help">
+                <span>Kingman VUT / Erlang-C utilization cliff</span>
+                <HelpTip
+                  title="Why queues explode near 100% utilization"
+                  summary="Just like a highway jamming near capacity, incident and PR wait times grow non-linearly as effective utilization approaches 100%."
+                  bullets={[
+                    { label: 'Green dashed line (ρ*)', text: 'Your sustainable utilization ceiling before wait times breach SLA thresholds.' },
+                    { label: 'Red line (Peak)', text: 'Where your current Senior pool actually sits in the busiest month.' },
+                    { label: 'Congestion rework', text: 'Extra hours lost to rushed handoffs and rework when queues back up.' },
+                  ]}
+                  tip="If the red line sits to the right of the green ceiling, add Senior headroom or reduce concurrent work-in-progress."
+                />
+              </h2>
               <p className="panel-subtitle">
                 Non-linear lead-time multiplier W_q / τ as effective utilization approaches 100%
               </p>
@@ -122,7 +135,19 @@ export const ResearchChartsView: React.FC<Props> = ({ comparison, onApplyParetoS
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Correlated Monte Carlo risk distribution</h2>
+              <h2 className="panel-title with-help">
+                <span>Correlated Monte Carlo risk distribution</span>
+                <HelpTip
+                  title="Why P90 staffing exceeds the average"
+                  summary="Simulates thousands of possible months where multiple customers experience scope or incident spikes at the same time (correlation ρ)."
+                  bullets={[
+                    { label: 'P50 (Median)', text: 'Staffing enough for a typical month, leaving a 50% chance of overload.' },
+                    { label: 'P90 / P95', text: 'Staffing enough to absorb demand spikes in 90% or 95% of months.' },
+                    { label: 'CVaR95 deficit', text: 'Average hours short during the worst 5% tail months (e.g. major cloud outages or simultaneous releases).' },
+                  ]}
+                  tip="Use P80–P90 for staffing budgets; keep contractors on standby to cover CVaR95 tail events."
+                />
+              </h2>
               <p className="panel-subtitle">
                 {mcModel?.diagnostics?.trials?.toLocaleString()} Cholesky-correlated trials (ρ = {mcModel?.diagnostics?.portfolio_correlation})
               </p>
@@ -183,7 +208,19 @@ export const ResearchChartsView: React.FC<Props> = ({ comparison, onApplyParetoS
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Wasserstein DRO robustness curve</h2>
+              <h2 className="panel-title with-help">
+                <span>Wasserstein DRO robustness curve</span>
+                <HelpTip
+                  title="Planning when demand assumptions may be wrong"
+                  summary="Distributionally Robust Optimization (DRO) stress-tests what happens if real customer behavior is harsher than your historical estimates."
+                  bullets={[
+                    { label: 'Radius ε (horizontal axis)', text: 'How much estimation error you guard against (0 = trust estimates blindly; 0.12 = balanced; 0.25+ = heavy uncertainty).' },
+                    { label: 'Robust FTE lines', text: 'Extra headcount needed as uncertainty rises.' },
+                    { label: 'Red bars', text: 'Worst-case hours short if you keep current headcount fixed.' },
+                  ]}
+                  tip="Helpful when onboarding brand-new customers whose true complexity or incident rate isn’t yet proven."
+                />
+              </h2>
               <p className="panel-subtitle">
                 Required FTE and worst-case shortfall hours as distributional ambiguity radius ε increases
               </p>
@@ -211,7 +248,18 @@ export const ResearchChartsView: React.FC<Props> = ({ comparison, onApplyParetoS
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Interactive multi-objective Pareto frontier</h2>
+              <h2 className="panel-title with-help">
+                <span>Interactive multi-objective Pareto frontier</span>
+                <HelpTip
+                  title="Balancing profit margin vs. SLA risk"
+                  summary="Every dot is an efficient staffing combination (Senior + Regular FTE) where you cannot improve margin without raising SLA risk, or vice versa."
+                  bullets={[
+                    { label: 'Amber dot (Knee point)', text: 'The sweet spot offering the best balance of healthy margin and low SLA risk.' },
+                    { label: 'Left dots', text: 'Safer staffing with lower SLA risk, at slightly lower gross margin.' },
+                    { label: 'Apply to workforce', text: 'Click any dot, then click Apply to workforce to test those exact FTE numbers across the whole app.' },
+                  ]}
+                />
+              </h2>
               <p className="panel-subtitle">
                 Select any non-dominated trade-off point (margin % vs. SLA risk %) to inspect and apply its staffing plan
               </p>

@@ -4,6 +4,7 @@ import { RotateCcw, Sliders } from 'lucide-react';
 import { api } from '../api/client';
 import type { ScenarioConfig, WhatIfResponse } from '../types/models';
 import { fmtCurrency, fmtNum, fmtPct, riskBadgeClass, utilColor } from './FormatUtils';
+import { HelpTip } from './HelpTip';
 import { NumericInput } from './NumericInput';
 
 interface Props {
@@ -78,9 +79,18 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <h2 className="panel-title with-help">
                 <Sliders size={16} color="var(--accent-primary)" />
-                What-if and inverse target-utilization controls
+                <span>What-if and inverse target-utilization controls</span>
+                <HelpTip
+                  title="Sandbox what-if simulator"
+                  summary="Test hiring, attrition, growth, or incoming deals safely; nothing here overwrites your saved scenario."
+                  bullets={[
+                    { label: 'FTE deltas', text: 'Simulate adding or losing Senior/Regular engineers immediately.' },
+                    { label: 'Target net vs. max effective', text: 'Sets the utilization guardrail used to back-calculate exact hiring needs.' },
+                    { label: 'Hypothetical accounts', text: 'Add prospective sales pipeline deals to see whether you must hire before signing.' },
+                  ]}
+                />
               </h2>
               <p className="panel-subtitle">
                 Stress-test headcount shifts, target utilization bands, complexity drift, and incoming pipeline accounts
@@ -177,7 +187,18 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
         <section className="panel" style={{ opacity: loading ? 0.75 : 1 }}>
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Simulated capacity and hiring plan</h2>
+              <h2 className="panel-title with-help">
+                <span>Simulated capacity and hiring plan</span>
+                <HelpTip
+                  title="Reading the inverse hiring solver"
+                  summary="Works backward from your Target Net Util and Max Effective Load sliders to tell you the exact Senior and Regular hires required."
+                  bullets={[
+                    { label: 'Positive hires (+FTE)', text: 'Additional headcount needed on top of your simulated FTE deltas.' },
+                    { label: 'Negative hires (-FTE)', text: 'Spare capacity available for growth.' },
+                    { label: 'Optimal Senior mix', text: 'Ideal share of Senior hours for this simulated portfolio complexity.' },
+                  ]}
+                />
+              </h2>
               <p className="panel-subtitle">
                 Exact Senior and Regular hiring gaps required to meet both net billable and effective cognitive load targets
               </p>
@@ -243,8 +264,16 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
 
               {/* Onboarding Headroom Chart */}
               <div className="sub-region">
-                <h3 style={{ fontSize: 14, marginBottom: 4 }}>
-                  Onboarding headroom (at {fmtCurrency(hypBudget, scenario.currency)}/mo per new customer)
+                <h3 className="with-help" style={{ fontSize: 14, marginBottom: 4 }}>
+                  <span>Onboarding headroom (at {fmtCurrency(hypBudget, scenario.currency)}/mo per new customer)</span>
+                  <HelpTip
+                    title="Sales onboarding headroom"
+                    summary="Answers sales’ most common question: how many new customers of a given complexity can we sign right now before hitting our load ceiling?"
+                    bullets={[
+                      { label: 'Tier 1 vs. Tier 5', text: 'High-complexity deals consume far more Senior billable and mentoring hours, so headroom drops steeply at Tier 4–5.' },
+                      { label: 'First bottleneck role', text: 'The table below shows whether Seniors or Regulars run out first at each complexity tier.' },
+                    ]}
+                  />
                 </h3>
                 <p style={{ fontSize: 12.5, color: 'var(--ink-secondary)', margin: '0 0 10px' }}>
                   Maximum additional customers absorbable before breaching {Math.round(maxEffUtil * 100)}% effective load
