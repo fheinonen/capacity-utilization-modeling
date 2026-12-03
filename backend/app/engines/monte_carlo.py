@@ -280,19 +280,28 @@ def run_monte_carlo(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         a = acct_accum[c.id]
         rev = a["revenue"] / nm
         cost = a["cost"] / nm
+        s_rate = c.senior_bill_rate if c.senior_bill_rate is not None else w_s.bill_rate
+        r_rate = c.regular_bill_rate if c.regular_bill_rate is not None else w_r.bill_rate
         allocations.append(
             CustomershipAllocation(
                 customership_id=c.id,
                 name=c.name,
+                contract_type=c.contract_type.value,
+                senior_bill_rate_effective=round(s_rate, 2),
+                regular_bill_rate_effective=round(r_rate, 2),
                 complexity_tier=c.complexity_tier,
                 composite_complexity=round(c.effective_factors().composite, 2),
                 avg_monthly_billable_hours=round(a["total_hours"] / nm, 1),
+                fixed_fee_hours=round(a.get("fixed_fee_hours", 0.0) / nm, 1),
+                tm_hours=round(a.get("tm_hours", 0.0) / nm, 1),
                 senior_hours=round(a["senior_hours"] / nm, 1),
                 regular_hours=round(a["regular_hours"] / nm, 1),
                 senior_share=round(a["senior_share"] / nm, 4),
                 mentoring_hours=round(a["mentoring_hours"] / nm, 1),
                 context_switch_hours=round(a["context_hours"] / nm, 1),
                 monthly_revenue=round(rev, 2),
+                fixed_fee_revenue=round(a.get("fixed_fee_revenue", 0.0) / nm, 2),
+                tm_revenue=round(a.get("tm_revenue", 0.0) / nm, 2),
                 monthly_cost=round(cost, 2),
                 margin_pct=round(((rev - cost) / rev * 100.0) if rev > 0 else 0.0, 1),
                 risk_score=round(a["overrun_prob"] / nm, 3),

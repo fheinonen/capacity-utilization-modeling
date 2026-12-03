@@ -89,23 +89,114 @@ function effectiveBillRates(c: Customership, scen: ScenarioConfig): [number, num
   ];
 }
 
+interface AccountStream {
+  totalHours: number;
+  seniorHours: number;
+  regularHours: number;
+  fixedFeeHours: number;
+  tmHours: number;
+  fixedFeeRevenue: number;
+  tmRevenue: number;
+  totalRevenue: number;
+  seniorRate: number;
+  regularRate: number;
+}
+
+function monthlyAccountStreams(
+  c: Customership,
+  scen: ScenarioConfig,
+  seniorShare: number,
+  month: number,
+): AccountStream {
+  const [sr, rr] = effectiveBillRates(c, scen);
+  const w = activityWeight(c, month);
+  if (w <= 0) {
+    return {
+      totalHours: 0,
+      seniorHours: 0,
+      regularHours: 0,
+      fixedFeeHours: 0,
+      tmHours: 0,
+      fixedFeeRevenue: 0,
+      tmRevenue: 0,
+      totalRevenue: 0,
+      seniorRate: sr,
+      regularRate: rr,
+    };
+  }
+  const blended = Math.max(1, seniorShare * sr + (1 - seniorShare) * rr);
+  let ffRev = 0;
+  let ffH = 0;
+  let tmRev = 0;
+  let tmH = 0;
+
+  if (c.contract_type === 'hybrid') {
+    if (c.fixed_fee_revenue == null && c.fixed_fee_hours == null && c.tm_budget == null) {
+      const baseRev = c.budget_type === 'monetary' ? c.monthly_budget * w : c.monthly_budget * blended * w;
+      ffRev = baseRev * 0.55;
+      ffH = ffRev / blended;
+      tmRev = baseRev * 0.45;
+      tmH = tmRev / blended;
+    } else {
+      ffRev = (c.fixed_fee_revenue ?? 0) * w;
+      ffH = c.fixed_fee_hours && c.fixed_fee_hours > 0 ? c.fixed_fee_hours * w : ffRev > 0 ? ffRev / blended : 0;
+      const tmVal = (c.tm_budget ?? 0) * w;
+      if ((c.tm_budget_type ?? 'monetary') === 'hours') {
+        tmH = tmVal;
+        tmRev = tmH * blended;
+      } else {
+        tmRev = tmVal;
+        tmH = tmRev > 0 ? tmRev / blended : 0;
+      }
+    }
+  } else if (c.contract_type === 'fixed_fee') {
+    ffRev =
+      c.fixed_fee_revenue != null
+        ? c.fixed_fee_revenue * w
+        : c.budget_type === 'monetary'
+          ? c.monthly_budget * w
+          : c.monthly_budget * blended * w;
+    ffH =
+      c.fixed_fee_hours && c.fixed_fee_hours > 0
+        ? c.fixed_fee_hours * w
+        : c.budget_type === 'hours'
+          ? c.monthly_budget * w
+          : ffRev > 0
+            ? ffRev / blended
+            : 0;
+  } else {
+    if (c.budget_type === 'hours') {
+      tmH = c.monthly_budget * w;
+      tmRev = tmH * blended;
+    } else {
+      tmRev = c.monthly_budget * w;
+      tmH = tmRev / blended;
+    }
+  }
+
+  const totalH = ffH + tmH;
+  return {
+    totalHours: totalH,
+    seniorHours: totalH * seniorShare,
+    regularHours: totalH * (1 - seniorShare),
+    fixedFeeHours: ffH,
+    tmHours: tmH,
+    fixedFeeRevenue: ffRev,
+    tmRevenue: tmRev,
+    totalRevenue: ffRev + tmRev,
+    seniorRate: sr,
+    regularRate: rr,
+  };
+}
+
 function monthlyBillableHours(
   c: Customership,
   scen: ScenarioConfig,
   seniorShare: number,
   month: number,
 ): [number, number, number] {
-  const w = activityWeight(c, month);
-  if (w <= 0) return [0, 0, 0];
-  let totalH: number;
-  if (c.budget_type === 'hours') {
-    totalH = c.monthly_budget * w;
-  } else {
-    const [sr, rr] = effectiveBillRates(c, scen);
-    const blended = seniorShare * sr + (1 - seniorShare) * rr;
-    totalH = (c.monthly_budget * w) / Math.max(1, blended);
-  }
-  return [totalH, totalH * seniorShare, totalH * (1 - seniorShare)];
+  const st = monthlyAccountStreams(c, scen, seniorShare, month);
+  return [st.totalHours, st.seniorHours, st.regularHours];
 }
 
 function mentoringHours(c: Customership, regularH: number, params: ModelParameters): number {
@@ -165,6 +256,10 @@ interface MonthSnap {
   sCtx: number;
   rCtx: number;
   revenue: number;
+  fixedFeeRevenue: number;
+  tmRevenue: number;
+  fixedFeeHours: number;
+  tmHours: number;
   cost: number;
   perAccount: Record<string, Record<string, number>>;
 }
@@ -182,6 +277,10 @@ function evaluateMonthBaseline(
   let sMentor = 0;
   let rDrag = 0;
   let revTotal = 0;
+  let ffRevTotal = 0;
+  let tmRevTotal = 0;
+  let ffHTotal = 0;
+  let tmHTotal = 0;
   const stakeVals: number[] = [];
   let sTouches = 0;
   let rTouches = 0;
@@ -190,11 +289,13 @@ function evaluateMonthBaseline(
     if (activityWeight(c, month) <= 0) continue;
     active.push(c);
     const share = shareOverrides?.[c.id] ?? computeSeniorShare(c, params);
-    const [totH, sH, rH] = monthlyBillableHours(c, scen, share, month);
+    const strm = monthlyAccountStreams(c, scen, share, month);
+    const totH = strm.totalHours;
+    const sH = strm.seniorHours;
+    const rH = strm.regularHours;
     const mH = mentoringHours(c, rH, params);
     const dH = regularDragHours(c, rH, params);
-    const [sr, rr] = effectiveBillRates(c, scen);
-    const rev = sH * sr + rH * rr;
+    const rev = strm.totalRevenue;
     const st = normFactor(c.complexity_factors.stakeholder_overhead);
     stakeVals.push(st);
     sTouches += 0.65 + 0.35 * st;
@@ -205,14 +306,22 @@ function evaluateMonthBaseline(
     sMentor += mH;
     rDrag += dH;
     revTotal += rev;
+    ffRevTotal += strm.fixedFeeRevenue;
+    tmRevTotal += strm.tmRevenue;
+    ffHTotal += strm.fixedFeeHours;
+    tmHTotal += strm.tmHours;
     perAccount[c.id] = {
       total_hours: totH,
+      fixed_fee_hours: strm.fixedFeeHours,
+      tm_hours: strm.tmHours,
       senior_hours: sH,
       regular_hours: rH,
       senior_share: share,
       mentoring_hours: mH,
       regular_drag_hours: dH,
       revenue: rev,
+      fixed_fee_revenue: strm.fixedFeeRevenue,
+      tm_revenue: strm.tmRevenue,
     };
   }
 
@@ -246,7 +355,22 @@ function evaluateMonthBaseline(
     sOv * scen.workforce.senior.cost_rate * params.contractor_rate_multiplier +
     rOv * scen.workforce.regular.cost_rate * params.contractor_rate_multiplier;
 
-  return { month, active, sBill, rBill, sMentor, sCtx, rCtx, revenue: revTotal, cost, perAccount };
+  return {
+    month,
+    active,
+    sBill,
+    rBill,
+    sMentor,
+    sCtx,
+    rCtx,
+    revenue: revTotal,
+    fixedFeeRevenue: ffRevTotal,
+    tmRevenue: tmRevTotal,
+    fixedFeeHours: ffHTotal,
+    tmHours: tmHTotal,
+    cost,
+    perAccount,
+  };
 }
 
 function aggregateSummary(args: {
@@ -257,6 +381,8 @@ function aggregateSummary(args: {
   monthly_series: MonthlyCapacityPoint[];
   allocations: CustomershipAllocation[];
   totalRev: number;
+  totalFfRev?: number;
+  totalTmRev?: number;
   totalCost: number;
   totalUnserved: number;
   totalSBill: number;
@@ -283,15 +409,23 @@ function aggregateSummary(args: {
     net_available: round(args.monthly_series.reduce((a, p) => a + p.regular_util.net_available, 0) / n, 4),
     effective_cognitive: round(args.monthly_series.reduce((a, p) => a + p.regular_util.effective_cognitive, 0) / n, 4),
   };
+
   const peakSEff = Math.max(0, ...args.monthly_series.map((p) => p.senior_util.effective_cognitive));
   const peakREff = Math.max(0, ...args.monthly_series.map((p) => p.regular_util.effective_cognitive));
-
   const totalMargin = args.totalRev - args.totalCost;
   const marginPct = args.totalRev > 0 ? (totalMargin / args.totalRev) * 100 : 0;
-  const slaRisk =
-    args.slaOverride ?? args.monthly_series.reduce((a, p) => a + p.sla_breach_prob, 0) / n;
-  const overloadProb =
-    args.overloadOverride ?? Math.min(1, Math.max(0, (Math.max(peakSEff, peakREff) - 0.85) / 0.25));
+  const slaRisk = args.slaOverride ?? args.monthly_series.reduce((a, p) => a + p.sla_breach_prob, 0) / n;
+  const overloadProb = args.overloadOverride ?? Math.min(1, Math.max(0, (Math.max(peakSEff, peakREff) - 0.85) / 0.25));
+
+  let ffRevVal = args.totalFfRev;
+  let tmRevVal = args.totalTmRev;
+  if (ffRevVal == null || tmRevVal == null) {
+    const allocRev = args.allocations.reduce((a, x) => a + x.monthly_revenue, 0);
+    const allocFf = args.allocations.reduce((a, x) => a + (x.fixed_fee_revenue ?? 0), 0);
+    const ffShare = allocRev > 0 ? Math.min(1, Math.max(0, allocFf / allocRev)) : 0;
+    ffRevVal = args.totalRev * ffShare;
+    tmRevVal = args.totalRev - ffRevVal;
+  }
 
   return {
     model_id: args.model_id,
@@ -309,6 +443,8 @@ function aggregateSummary(args: {
     peak_senior_effective_util: round(peakSEff, 4),
     peak_regular_effective_util: round(peakREff, 4),
     total_revenue: round(args.totalRev, 2),
+    total_fixed_fee_revenue: round(ffRevVal, 2),
+    total_tm_revenue: round(tmRevVal, 2),
     total_cost: round(args.totalCost, 2),
     total_margin: round(totalMargin, 2),
     margin_pct: round(marginPct, 2),
@@ -334,12 +470,18 @@ function buildAllocations(
       const a = acctAccum[c.id];
       const rev = a.revenue / nm;
       const cost = a.cost / nm;
+      const [sr, rr] = effectiveBillRates(c, scen);
       return {
         customership_id: c.id,
         name: c.name,
+        contract_type: c.contract_type,
+        senior_bill_rate_effective: round(sr, 2),
+        regular_bill_rate_effective: round(rr, 2),
         complexity_tier: c.complexity_tier,
         composite_complexity: round(compositeComplexity(c), 2),
         avg_monthly_billable_hours: round(a.total_hours / nm, 1),
+        fixed_fee_hours: round((a.fixed_fee_hours || 0) / nm, 1),
+        tm_hours: round((a.tm_hours || 0) / nm, 1),
         senior_hours: round(a.senior_hours / nm, 1),
         regular_hours: round(a.regular_hours / nm, 1),
         senior_share: round(a.senior_share / nm, 4),
@@ -347,6 +489,8 @@ function buildAllocations(
         context_switch_hours: round(a.context_hours / nm, 1),
         unserved_hours: round((a.unserved_hours || 0) / nm, 1),
         monthly_revenue: round(rev, 2),
+        fixed_fee_revenue: round((a.fixed_fee_revenue || 0) / nm, 2),
+        tm_revenue: round((a.tm_revenue || 0) / nm, 2),
         monthly_cost: round(cost, 2),
         margin_pct: round(rev > 0 ? ((rev - cost) / rev) * 100 : 0, 1),
         risk_score: round(compositeComplexity(c) / 5, 3),
@@ -382,8 +526,16 @@ export function runDeterministic(scen: ScenarioConfig): ModelSummaryMetrics {
         unserved = sBill * (1 - sScale) + rBill * (1 - rScale);
         sBill *= sScale; sMentor *= sScale; sCtx *= sScale;
         rBill *= rScale; rCtx *= rScale;
-        const servedFrac = (sBill + rBill) / Math.max(1e-6, snap.sBill + snap.rBill);
-        rev = snap.revenue * servedFrac;
+        const deliveredH = sBill + rBill;
+        if (snap.fixedFeeHours > 0 || snap.tmHours > 0) {
+          const ffServed = snap.fixedFeeHours > 0 ? Math.min(1, deliveredH / snap.fixedFeeHours) : 1;
+          const remTm = Math.max(0, deliveredH - snap.fixedFeeHours);
+          const tmServed = snap.tmHours > 0 ? Math.min(1, remTm / snap.tmHours) : 0;
+          rev = snap.fixedFeeRevenue * ffServed + snap.tmRevenue * tmServed;
+        } else {
+          const servedFrac = deliveredH / Math.max(1e-6, snap.sBill + snap.rBill);
+          rev = snap.revenue * servedFrac;
+        }
         cost = sNom * ws.cost_rate + rNom * wr.cost_rate;
       }
     }

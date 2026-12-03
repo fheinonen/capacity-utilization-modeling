@@ -8,6 +8,7 @@ from typing import Any
 from app.models.domain import (
     AlgorithmPreset,
     BudgetType,
+    ContractType,
     Customership,
     ModelParameters,
     RolePoolConfig,
@@ -117,10 +118,107 @@ def senior_share_bounds(c: Customership, params: ModelParameters) -> tuple[float
 
 
 def effective_bill_rates(c: Customership, scenario: ScenarioConfig) -> tuple[float, float]:
-    """Return (senior_bill_rate, regular_bill_rate) for customership."""
-    s_rate = c.senior_bill_rate or scenario.workforce.senior.bill_rate
-    r_rate = c.regular_bill_rate or scenario.workforce.regular.bill_rate
+    """Return (senior_bill_rate, regular_bill_rate) for customership (per-customer override or global default)."""
+    s_rate = c.senior_bill_rate if c.senior_bill_rate is not None else scenario.workforce.senior.bill_rate
+    r_rate = c.regular_bill_rate if c.regular_bill_rate is not None else scenario.workforce.regular.bill_rate
     return (s_rate, r_rate)
+
+
+@dataclass
+class AccountMonthStream:
+    total_hours: float
+    senior_hours: float
+    regular_hours: float
+    fixed_fee_hours: float
+    tm_hours: float
+    fixed_fee_revenue: float
+    tm_revenue: float
+    total_revenue: float
+    senior_rate: float
+    regular_rate: float
+
+
+def monthly_account_streams(
+    c: Customership,
+    scenario: ScenarioConfig,
+    senior_share: float,
+    month: int,
+) -> AccountMonthStream:
+    """Compute Fixed-Fee and T&M hours & revenue streams for a customership in a given month."""
+    s_rate, r_rate = effective_bill_rates(c, scenario)
+    weight = c.activity_weight(month)
+    if weight <= 0.0:
+        return AccountMonthStream(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, s_rate, r_rate)
+
+    blended = max(1.0, senior_share * s_rate + (1.0 - senior_share) * r_rate)
+
+    if c.contract_type == ContractType.HYBRID:
+        # Fixed-fee Run/SLA base + T&M Continuous Dev stream
+        if c.fixed_fee_revenue is None and c.fixed_fee_hours is None and c.tm_budget is None:
+            # Sensible 55/45 split fallback if user switched to hybrid without setting split fields yet
+            base_rev = c.monthly_budget * weight if c.budget_type == BudgetType.MONETARY else c.monthly_budget * blended * weight
+            ff_rev = base_rev * 0.55
+            ff_hours = ff_rev / blended
+            tm_rev = base_rev * 0.45
+            tm_hours = tm_rev / blended
+        else:
+            ff_rev = (c.fixed_fee_revenue or 0.0) * weight
+            if c.fixed_fee_hours is not None and c.fixed_fee_hours > 0:
+                ff_hours = c.fixed_fee_hours * weight
+            else:
+                ff_hours = ff_rev / blended if ff_rev > 0 else 0.0
+
+            tm_val = (c.tm_budget or 0.0) * weight
+            if c.tm_budget_type == BudgetType.HOURS:
+                tm_hours = tm_val
+                tm_rev = tm_hours * blended
+            else:
+                tm_rev = tm_val
+                tm_hours = tm_rev / blended if tm_rev > 0 else 0.0
+
+    elif c.contract_type == ContractType.FIXED_FEE:
+        # Pure Fixed-Fee: revenue stays flat regardless of effort overruns or rate mix
+        if c.fixed_fee_revenue is not None:
+            ff_rev = c.fixed_fee_revenue * weight
+        elif c.budget_type == BudgetType.MONETARY:
+            ff_rev = c.monthly_budget * weight
+        else:
+            ff_rev = c.monthly_budget * blended * weight
+
+        if c.fixed_fee_hours is not None and c.fixed_fee_hours > 0:
+            ff_hours = c.fixed_fee_hours * weight
+        elif c.budget_type == BudgetType.HOURS:
+            ff_hours = c.monthly_budget * weight
+        else:
+            ff_hours = ff_rev / blended if ff_rev > 0 else 0.0
+
+        tm_hours = 0.0
+        tm_rev = 0.0
+
+    else:
+        # Retainer / T&M Cap: hourly billing against budget or hours cap
+        ff_hours = 0.0
+        ff_rev = 0.0
+        if c.budget_type == BudgetType.HOURS:
+            tm_hours = c.monthly_budget * weight
+            tm_rev = tm_hours * blended
+        else:
+            tm_rev = c.monthly_budget * weight
+            tm_hours = tm_rev / blended
+
+    total_h = ff_hours + tm_hours
+    return AccountMonthStream(
+        total_hours=total_h,
+        senior_hours=total_h * senior_share,
+        regular_hours=total_h * (1.0 - senior_share),
+        fixed_fee_hours=ff_hours,
+        tm_hours=tm_hours,
+        fixed_fee_revenue=ff_rev,
+        tm_revenue=tm_rev,
+        total_revenue=ff_rev + tm_rev,
+        senior_rate=s_rate,
+        regular_rate=r_rate,
+    )
 
 
 def monthly_billable_hours(
@@ -130,18 +228,8 @@ def monthly_billable_hours(
     month: int,
 ) -> tuple[float, float, float]:
     """Return (total_billable_hours, senior_hours, regular_hours) for a customership in a month."""
-    weight = c.activity_weight(month)
-    if weight <= 0.0:
-        return (0.0, 0.0, 0.0)
-
-    if c.budget_type == BudgetType.HOURS:
-        total_h = c.monthly_budget * weight
-    else:
-        s_rate, r_rate = effective_bill_rates(c, scenario)
-        blended = senior_share * s_rate + (1.0 - senior_share) * r_rate
-        total_h = (c.monthly_budget * weight) / max(1.0, blended)
-
-    return (total_h, total_h * senior_share, total_h * (1.0 - senior_share))
+    st = monthly_account_streams(c, scenario, senior_share, month)
+    return (st.total_hours, st.senior_hours, st.regular_hours)
 
 
 def mentoring_hours_for_account(
@@ -233,6 +321,10 @@ class MonthDemandSnapshot:
     revenue: float
     cost: float
     per_account: dict[str, dict[str, float]]
+    fixed_fee_revenue: float = 0.0
+    tm_revenue: float = 0.0
+    fixed_fee_hours: float = 0.0
+    tm_hours: float = 0.0
 
 
 def evaluate_month_baseline(
@@ -251,6 +343,10 @@ def evaluate_month_baseline(
     s_mentor_total = 0.0
     r_drag_total = 0.0
     revenue_total = 0.0
+    ff_rev_total = 0.0
+    tm_rev_total = 0.0
+    ff_h_total = 0.0
+    tm_h_total = 0.0
     stakeholder_weights: list[float] = []
     senior_touches = 0.0
     regular_touches = 0.0
@@ -269,15 +365,20 @@ def evaluate_month_baseline(
             if demand_scale_overrides and c.id in demand_scale_overrides
             else 1.0
         )
-        total_h, s_h, r_h = monthly_billable_hours(c, scenario, share, month)
-        total_h *= scale
-        s_h *= scale
-        r_h *= scale
+        st = monthly_account_streams(c, scenario, share, month)
+        ff_h = st.fixed_fee_hours * scale
+        tm_h = st.tm_hours * scale
+        total_h = ff_h + tm_h
+        s_h = total_h * share
+        r_h = total_h * (1.0 - share)
+
+        # Fixed-Fee revenue stays flat when effort scales; T&M revenue scales with T&M hours
+        ff_rev = st.fixed_fee_revenue
+        tm_rev = st.tm_revenue * scale
+        rev = ff_rev + tm_rev
 
         m_h = mentoring_hours_for_account(c, r_h, params)
         drag_h = regular_complexity_overhead(c, r_h, params)
-        s_rate, r_rate = effective_bill_rates(c, scenario)
-        rev = s_h * s_rate + r_h * r_rate
 
         f = c.effective_factors()
         stakeholder_weights.append(norm_factor(f.stakeholder_overhead))
@@ -292,15 +393,23 @@ def evaluate_month_baseline(
         s_mentor_total += m_h
         r_drag_total += drag_h
         revenue_total += rev
+        ff_rev_total += ff_rev
+        tm_rev_total += tm_rev
+        ff_h_total += ff_h
+        tm_h_total += tm_h
 
         per_account[c.id] = {
             "total_hours": total_h,
+            "fixed_fee_hours": ff_h,
+            "tm_hours": tm_h,
             "senior_hours": s_h,
             "regular_hours": r_h,
             "senior_share": share,
             "mentoring_hours": m_h,
             "regular_drag_hours": drag_h,
             "revenue": rev,
+            "fixed_fee_revenue": ff_rev,
+            "tm_revenue": tm_rev,
         }
 
     avg_stakeholder = sum(stakeholder_weights) / len(stakeholder_weights) if stakeholder_weights else 0.3
@@ -354,6 +463,10 @@ def evaluate_month_baseline(
         revenue=revenue_total,
         cost=cost_total,
         per_account=per_account,
+        fixed_fee_revenue=ff_rev_total,
+        tm_revenue=tm_rev_total,
+        fixed_fee_hours=ff_h_total,
+        tm_hours=tm_h_total,
     )
 
 

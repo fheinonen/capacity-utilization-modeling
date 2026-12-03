@@ -111,9 +111,30 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
   const allocMap = Object.fromEntries(det.customership_allocations.map((a) => [a.customership_id, a]));
 
   const ws2Rows: any[][] = [
-    ['Cloud Customership Portfolio — Budgets, Complexity & Capacity Split'],
+    ['Cloud Customership Portfolio — Budgets, Rates, Complexity & Capacity Split'],
     [],
-    ['Customership', 'Preferred Team', 'Budget Type', 'Contract', 'Monthly Budget', 'Tier (1-5)', 'Senior Share', 'Avg Billable h/mo', 'Senior h/mo', 'Regular h/mo', 'Mentoring h/mo', 'Monthly Revenue', 'Monthly Cost', 'Margin %', 'Mandatory People', 'Required Skill Weights'],
+    [
+      'Customership',
+      'Preferred Team',
+      'Budget Type',
+      'Contract',
+      'Monthly Budget',
+      `Senior Rate (${scenario.currency}/h)`,
+      `Regular Rate (${scenario.currency}/h)`,
+      'Tier (1-5)',
+      'Senior Share',
+      'Avg Billable h/mo',
+      'Senior h/mo',
+      'Regular h/mo',
+      'Mentoring h/mo',
+      'Fixed-Fee Rev',
+      'T&M Rev',
+      'Monthly Revenue',
+      'Monthly Cost',
+      'Margin %',
+      'Mandatory People',
+      'Required Skill Weights',
+    ],
   ];
 
   const activeCusts = scenario.customerships.filter((c) => c.active);
@@ -122,6 +143,8 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
     const r = startR + idx;
     const a = allocMap[c.id];
     const share = a ? a.senior_share : computeSeniorShare(c, scenario.parameters);
+    const sRate = c.senior_bill_rate ?? scenario.workforce.senior.bill_rate;
+    const rRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
     const mand = c.mandatory_member_ids.map((id) => memberMap[id] ?? id).join(', ') || 'Flexible';
     const skills = Object.entries(c.required_skill_weights).map(([k, v]) => `${k} (${v}/5)`).join(', ');
     ws2Rows.push([
@@ -130,15 +153,19 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
       c.budget_type,
       c.contract_type,
       numCell(c.monthly_budget, c.budget_type === 'monetary' ? curFmt : DEC1),
+      numCell(sRate, curFmt),
+      numCell(rRate, curFmt),
       c.complexity_tier,
       numCell(share, PCT),
       numCell(a ? a.avg_monthly_billable_hours : 0, DEC1),
-      formulaCell(`H${r}*G${r}`, DEC1),
-      formulaCell(`H${r}-I${r}`, DEC1),
+      formulaCell(`J${r}*I${r}`, DEC1),
+      formulaCell(`J${r}-K${r}`, DEC1),
       numCell(a ? a.mentoring_hours : 0, DEC1),
-      numCell(a ? a.monthly_revenue : 0, curFmt),
+      numCell(a ? a.fixed_fee_revenue ?? 0 : 0, curFmt),
+      numCell(a ? a.tm_revenue ?? 0 : 0, curFmt),
+      formulaCell(`N${r}+O${r}`, curFmt),
       numCell(a ? a.monthly_cost : 0, curFmt),
-      formulaCell(`IF(L${r}>0,(L${r}-M${r})/L${r},0)`, PCT),
+      formulaCell(`IF(P${r}>0,(P${r}-Q${r})/P${r},0)`, PCT),
       mand,
       skills,
     ]);
@@ -148,19 +175,21 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
   const totR = endR + 1;
   ws2Rows.push([
     'Portfolio Total',
-    '', '', '', '', '', '',
-    formulaCell(`SUM(H${startR}:H${endR})`, DEC1),
-    formulaCell(`SUM(I${startR}:I${endR})`, DEC1),
+    '', '', '', '', '', '', '', '',
     formulaCell(`SUM(J${startR}:J${endR})`, DEC1),
     formulaCell(`SUM(K${startR}:K${endR})`, DEC1),
-    formulaCell(`SUM(L${startR}:L${endR})`, curFmt),
-    formulaCell(`SUM(M${startR}:M${endR})`, curFmt),
-    formulaCell(`IF(L${totR}>0,(L${totR}-M${totR})/L${totR},0)`, PCT),
+    formulaCell(`SUM(L${startR}:L${endR})`, DEC1),
+    formulaCell(`SUM(M${startR}:M${endR})`, DEC1),
+    formulaCell(`SUM(N${startR}:N${endR})`, curFmt),
+    formulaCell(`SUM(O${startR}:O${endR})`, curFmt),
+    formulaCell(`SUM(P${startR}:P${endR})`, curFmt),
+    formulaCell(`SUM(Q${startR}:Q${endR})`, curFmt),
+    formulaCell(`IF(P${totR}>0,(P${totR}-Q${totR})/P${totR},0)`, PCT),
     '', '',
   ]);
 
   const ws2 = XLSX.utils.aoa_to_sheet(ws2Rows);
-  setColWidths(ws2, [30, 26, 12, 11, 15, 10, 12, 15, 13, 13, 14, 16, 15, 11, 24, 34]);
+  setColWidths(ws2, [30, 24, 12, 11, 15, 14, 14, 10, 12, 15, 13, 13, 14, 15, 15, 16, 15, 11, 24, 34]);
   XLSX.utils.book_append_sheet(wb, ws2, 'Accounts & Demand');
 
   // ------------------------------------------------------------------

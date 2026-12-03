@@ -109,6 +109,25 @@ def test_full_api_lifecycle():
         matti_id = rimp_json["roster"][0]["id"]
         assert matti_id in r_cimp2.json()["customerships"][0]["mandatory_member_ids"]
 
+        # Import hybrid account with custom Senior & Regular bill rates
+        hybrid_csv = (
+            "name,contract_type,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier\n"
+            "HybridCloud Corp,hybrid,20000,140,100,hours,185,125,4\n"
+        )
+        r_hyb = client.post(
+            f"/api/scenarios/{clone_id}/import/csv?replace=true",
+            files={"file": ("hybrid.csv", hybrid_csv.encode("utf-8"), "text/csv")},
+        )
+        assert r_hyb.status_code == 200
+        hyb_cust = r_hyb.json()["customerships"][0]
+        assert hyb_cust["contract_type"] == "hybrid"
+        assert hyb_cust["fixed_fee_revenue"] == 20000.0
+        assert hyb_cust["fixed_fee_hours"] == 140.0
+        assert hyb_cust["tm_budget"] == 100.0
+        assert hyb_cust["tm_budget_type"] == "hours"
+        assert hyb_cust["senior_bill_rate"] == 185.0
+        assert hyb_cust["regular_bill_rate"] == 125.0
+
         r_del = client.delete(f"/api/scenarios/{clone_id}")
         assert r_del.status_code == 200
 
@@ -136,9 +155,10 @@ def test_full_api_lifecycle():
             "Teams & Skill Balance",
             "Roster & Assignments",
         ]
-        # Verify live formulas exist in Executive Summary and Accounts & Demand
+        # Verify live formulas exist in Executive Summary and Accounts & Demand (Senior h/mo L4 & Total Rev Q4)
         assert str(wb["Executive Summary"]["F6"].value).startswith("=")
-        assert str(wb["Accounts & Demand"]["J4"].value).startswith("=")
+        assert str(wb["Accounts & Demand"]["L4"].value).startswith("=")
+        assert str(wb["Accounts & Demand"]["Q4"].value).startswith("=")
 
         r_xlsx_get = client.get(f"/api/scenarios/{first_id}/export/xlsx?month=2")
         assert r_xlsx_get.status_code == 200

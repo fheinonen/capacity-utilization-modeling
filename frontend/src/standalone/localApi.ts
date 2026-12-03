@@ -307,15 +307,47 @@ export const localApi = {
       const teamId = resolveOrCreateTeam(scen, row.preferred_team_id || row.preferred_team || row.team || '');
       const mand = resolveMandatoryMembers(scen, row.mandatory_member_ids || row.mandatory_people || row.mandatory || '');
       const bTypeRaw = (row.budget_type || 'monetary').toLowerCase();
-      const cTypeRaw = (row.contract_type || 'retainer').toLowerCase();
+      const cTypeRaw = (row.contract_type || '').toLowerCase().replace(/[-\s]+/g, '_');
+      const optPos = (...keys: string[]): number | null => {
+        for (const k of keys) {
+          const s = (row[k] || '').trim();
+          if (s) {
+            const v = parseNum(s, -1);
+            if (v > 0) return v;
+          }
+        }
+        return null;
+      };
+      const ffRev = optPos('fixed_fee_revenue', 'fixed_fee', 'fixed_revenue');
+      const ffHours = optPos('fixed_fee_hours', 'fixed_hours', 'run_hours');
+      const tmBud = optPos('tm_budget', 't_m_budget', 'variable_budget');
+      const tmBTypeRaw = (row.tm_budget_type || bTypeRaw || 'monetary').toLowerCase();
+      const sRateOv = optPos('senior_bill_rate', 'senior_rate');
+      const rRateOv = optPos('regular_bill_rate', 'regular_rate');
+
+      const contractType: ContractType = (['retainer', 'fixed_fee', 'tm_cap', 'hybrid'].includes(cTypeRaw)
+        ? cTypeRaw
+        : ffRev != null && tmBud != null
+          ? 'hybrid'
+          : ffRev != null
+            ? 'fixed_fee'
+            : 'retainer') as ContractType;
+
+      const fallbackBudget = ffRev || tmBud ? (ffRev ?? 0) + (tmBud ?? 0) : 20000;
 
       imported.push({
         id: row.id || `cust-${Math.random().toString(36).slice(2, 8)}`,
         name,
         segment: row.segment || 'Cloud Platform',
         budget_type: (bTypeRaw.startsWith('h') ? 'hours' : 'monetary') as BudgetType,
-        contract_type: (['retainer', 'fixed_fee', 'tm_cap'].includes(cTypeRaw) ? cTypeRaw : 'retainer') as ContractType,
-        monthly_budget: Math.max(1, parseNum(row.monthly_budget || row.budget || '20000', 20000)),
+        contract_type: contractType,
+        monthly_budget: Math.max(1, parseNum(row.monthly_budget || row.budget || '', fallbackBudget)),
+        fixed_fee_revenue: ffRev,
+        fixed_fee_hours: ffHours,
+        tm_budget: tmBud,
+        tm_budget_type: (tmBTypeRaw.startsWith('h') ? 'hours' : 'monetary') as BudgetType,
+        senior_bill_rate: sRateOv,
+        regular_bill_rate: rRateOv,
         complexity_tier: tier,
         complexity_factors: {
           technical_difficulty: Math.max(1, Math.min(5, parseNum(row.technical_difficulty || '', tier))),

@@ -7,7 +7,7 @@ import type {
   RolePoolConfig,
   ScenarioConfig,
 } from '../types/models';
-import { NumericInput } from './NumericInput';
+import { NumericInput, OptionalNumericInput } from './NumericInput';
 
 interface Props {
   scenario: ScenarioConfig;
@@ -22,6 +22,13 @@ const DEFAULT_FACTORS = (tier: number) => ({
   sla_criticality: tier,
 });
 
+const CONTRACT_LABELS: Record<ContractType, string> = {
+  retainer: 'Retainer',
+  tm_cap: 'T&M Cap',
+  fixed_fee: 'Fixed Fee',
+  hybrid: 'Hybrid (Fixed + T&M)',
+};
+
 export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, onOpenImport }) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newSkillKey, setNewSkillKey] = useState('');
@@ -32,6 +39,38 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       ...scenario,
       customerships: scenario.customerships.map((c) => (c.id === id ? { ...c, ...patch } : c)),
     });
+  };
+
+  const switchContractType = (c: Customership, nextType: ContractType) => {
+    const sRate = c.senior_bill_rate ?? scenario.workforce.senior.bill_rate;
+    const rRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
+    const approxBlended = 0.4 * sRate + 0.6 * rRate;
+    const baseRev = c.budget_type === 'monetary' ? c.monthly_budget : c.monthly_budget * approxBlended;
+
+    if (nextType === 'hybrid') {
+      const ffRev = c.fixed_fee_revenue ?? Math.round((baseRev * 0.55) / 500) * 500;
+      const ffHrs = c.fixed_fee_hours ?? Math.max(10, Math.round(ffRev / approxBlended));
+      const tmBud = c.tm_budget ?? Math.round((baseRev * 0.45) / 500) * 500;
+      updateCustomership(c.id, {
+        contract_type: 'hybrid',
+        fixed_fee_revenue: ffRev,
+        fixed_fee_hours: ffHrs,
+        tm_budget: tmBud,
+        tm_budget_type: c.tm_budget_type ?? 'monetary',
+      });
+      setExpandedId(c.id);
+    } else if (nextType === 'fixed_fee') {
+      const ffRev = c.fixed_fee_revenue ?? Math.round(baseRev / 500) * 500;
+      const ffHrs = c.fixed_fee_hours ?? Math.max(10, Math.round(ffRev / approxBlended));
+      updateCustomership(c.id, {
+        contract_type: 'fixed_fee',
+        fixed_fee_revenue: ffRev,
+        fixed_fee_hours: ffHrs,
+      });
+      setExpandedId(c.id);
+    } else {
+      updateCustomership(c.id, { contract_type: nextType });
+    }
   };
 
   const addCustomership = () => {
@@ -266,8 +305,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 <th>Active</th>
                 <th>Customership</th>
                 <th>Preferred Team</th>
-                <th>Budget Mode</th>
-                <th className="num">Monthly Budget</th>
+                <th>Contract</th>
+                <th className="num">Monthly Commercials</th>
                 <th>Complexity (1–5)</th>
                 <th>Timeline</th>
                 <th>Mandatory People</th>
@@ -280,6 +319,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 const mandNames = c.mandatory_member_ids
                   .map((id) => scenario.roster.find((r) => r.id === id)?.name)
                   .filter(Boolean);
+                const hasCustomRates = c.senior_bill_rate != null || c.regular_bill_rate != null;
+                const effSRate = c.senior_bill_rate ?? scenario.workforce.senior.bill_rate;
+                const effRRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
                 return (
                   <React.Fragment key={c.id}>
                     <tr style={{ opacity: c.active ? 1 : 0.5 }}>
@@ -288,7 +330,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           className="btn btn-sm"
                           style={{ padding: '3px 5px', border: 'none', background: 'transparent' }}
                           onClick={() => setExpandedId(isExp ? null : c.id)}
-                          title="Expand sub-factors, skills & mandatory staff"
+                          title="Expand pricing, Fixed-Fee/T&M split, complexity, skills & mandatory staff"
                         >
                           {isExp ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                         </button>
@@ -300,12 +342,17 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           onChange={(e) => updateCustomership(c.id, { active: e.target.checked })}
                         />
                       </td>
-                      <td style={{ minWidth: 185 }}>
+                      <td style={{ minWidth: 195 }}>
                         <input
                           className="input"
                           value={c.name}
                           onChange={(e) => updateCustomership(c.id, { name: e.target.value })}
                         />
+                        {hasCustomRates && (
+                          <div style={{ fontSize: 11, color: 'var(--accent-teal)', marginTop: 3 }}>
+                            Rates: <span className="mono">{effSRate} / {effRRate} {scenario.currency}/h</span>
+                          </div>
+                        )}
                       </td>
                       <td style={{ minWidth: 145 }}>
                         <select
@@ -321,23 +368,75 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           ))}
                         </select>
                       </td>
-                      <td style={{ minWidth: 112 }}>
+                      <td style={{ minWidth: 132 }}>
                         <select
                           className="select"
-                          value={c.budget_type}
-                          onChange={(e) => updateCustomership(c.id, { budget_type: e.target.value as BudgetType })}
+                          value={c.contract_type}
+                          onChange={(e) => switchContractType(c, e.target.value as ContractType)}
                         >
-                          <option value="monetary">{scenario.currency}/mo</option>
-                          <option value="hours">Hours/mo</option>
+                          <option value="retainer">{CONTRACT_LABELS.retainer}</option>
+                          <option value="tm_cap">{CONTRACT_LABELS.tm_cap}</option>
+                          <option value="fixed_fee">{CONTRACT_LABELS.fixed_fee}</option>
+                          <option value="hybrid">{CONTRACT_LABELS.hybrid}</option>
                         </select>
                       </td>
-                      <td style={{ minWidth: 112 }}>
-                        <NumericInput
-                          min={1}
-                          style={{ textAlign: 'right' }}
-                          value={c.monthly_budget}
-                          onChange={(val) => updateCustomership(c.id, { monthly_budget: val })}
-                        />
+                      <td style={{ minWidth: 185 }}>
+                        {c.contract_type === 'hybrid' ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ width: '100%', justifyContent: 'space-between', fontSize: 11.5 }}
+                            onClick={() => setExpandedId(isExp ? null : c.id)}
+                            title="Click to edit Fixed-Fee Run base & T&M Continuous Dev split"
+                          >
+                            <span className="mono">
+                              FF {Math.round((c.fixed_fee_revenue ?? 0) / 1000 * 10) / 10}k ({c.fixed_fee_hours ?? 0}h)
+                            </span>
+                            <span className="mono" style={{ color: 'var(--accent-teal)' }}>
+                              + T&amp;M {(c.tm_budget_type ?? 'monetary') === 'hours'
+                                ? `${c.tm_budget ?? 0}h`
+                                : `${Math.round((c.tm_budget ?? 0) / 1000 * 10) / 10}k`}
+                            </span>
+                          </button>
+                        ) : c.contract_type === 'fixed_fee' ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <NumericInput
+                              min={1}
+                              style={{ textAlign: 'right', flex: 1 }}
+                              value={c.fixed_fee_revenue ?? c.monthly_budget}
+                              onChange={(val) =>
+                                updateCustomership(c.id, { fixed_fee_revenue: val, monthly_budget: val })
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="badge badge-neutral"
+                              style={{ border: 'none', cursor: 'pointer' }}
+                              onClick={() => setExpandedId(isExp ? null : c.id)}
+                              title="Expected monthly run hours (click to edit)"
+                            >
+                              {c.fixed_fee_hours ?? 'auto'}h
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                            <select
+                              className="select"
+                              style={{ width: 82, padding: '0 6px' }}
+                              value={c.budget_type}
+                              onChange={(e) => updateCustomership(c.id, { budget_type: e.target.value as BudgetType })}
+                            >
+                              <option value="monetary">{scenario.currency}/m</option>
+                              <option value="hours">h/mo</option>
+                            </select>
+                            <NumericInput
+                              min={1}
+                              style={{ textAlign: 'right', flex: 1 }}
+                              value={c.monthly_budget}
+                              onChange={(val) => updateCustomership(c.id, { monthly_budget: val })}
+                            />
+                          </div>
+                        )}
                       </td>
                       <td>
                         <div className="tier-pills">
@@ -417,6 +516,215 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     {isExp && (
                       <tr>
                         <td colSpan={10} style={{ background: 'var(--bg-canvas)', padding: '14px 18px' }}>
+                          {/* Commercial Model & Per-Customer Pricing Strip */}
+                          <div
+                            style={{
+                              background: 'var(--bg-surface)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: 8,
+                              padding: '12px 14px',
+                              marginBottom: 14,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 12,
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <div>
+                                <div className="field-label" style={{ marginBottom: 2 }}>
+                                  Commercial Terms &amp; Customer-Specific Rate Card
+                                </div>
+                                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                                  Leave bill rates blank to inherit global pool defaults ({scenario.workforce.senior.bill_rate} / {scenario.workforce.regular.bill_rate} {scenario.currency}/h)
+                                </div>
+                              </div>
+                              {hasCustomRates && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => updateCustomership(c.id, { senior_bill_rate: null, regular_bill_rate: null })}
+                                >
+                                  Reset to Global Rates
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="pool-form-grid">
+                              <div>
+                                <label className="field-label">Contract Type</label>
+                                <select
+                                  className="select"
+                                  value={c.contract_type}
+                                  onChange={(e) => switchContractType(c, e.target.value as ContractType)}
+                                >
+                                  <option value="retainer">{CONTRACT_LABELS.retainer}</option>
+                                  <option value="tm_cap">{CONTRACT_LABELS.tm_cap}</option>
+                                  <option value="fixed_fee">{CONTRACT_LABELS.fixed_fee}</option>
+                                  <option value="hybrid">{CONTRACT_LABELS.hybrid}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="field-label">Schedule</label>
+                                <select
+                                  className="select"
+                                  value={c.is_ongoing ? 'ongoing' : 'dated'}
+                                  onChange={(e) => updateCustomership(c.id, { is_ongoing: e.target.value === 'ongoing' })}
+                                >
+                                  <option value="ongoing">Ongoing Retainer</option>
+                                  <option value="dated">Dated Engagement</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="field-label">Senior Rate ({scenario.currency}/h)</label>
+                                <OptionalNumericInput
+                                  min={1}
+                                  placeholder={`Default: ${scenario.workforce.senior.bill_rate}`}
+                                  value={c.senior_bill_rate}
+                                  onChange={(val) => updateCustomership(c.id, { senior_bill_rate: val })}
+                                />
+                              </div>
+                              <div>
+                                <label className="field-label">Regular Rate ({scenario.currency}/h)</label>
+                                <OptionalNumericInput
+                                  min={1}
+                                  placeholder={`Default: ${scenario.workforce.regular.bill_rate}`}
+                                  value={c.regular_bill_rate}
+                                  onChange={(val) => updateCustomership(c.id, { regular_bill_rate: val })}
+                                />
+                              </div>
+                            </div>
+
+                            {c.contract_type === 'fixed_fee' && (
+                              <div
+                                style={{
+                                  borderTop: '1px solid var(--border-subtle)',
+                                  paddingTop: 10,
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
+                                  gap: 10,
+                                  alignItems: 'end',
+                                }}
+                              >
+                                <div>
+                                  <label className="field-label">Fixed Monthly Fee ({scenario.currency}/mo)</label>
+                                  <NumericInput
+                                    min={1}
+                                    value={c.fixed_fee_revenue ?? c.monthly_budget}
+                                    onChange={(val) =>
+                                      updateCustomership(c.id, { fixed_fee_revenue: val, monthly_budget: val })
+                                    }
+                                  />
+                                </div>
+                                <div>
+                                  <label className="field-label">Expected Run / SLA Hours (h/mo)</label>
+                                  <NumericInput
+                                    min={1}
+                                    value={c.fixed_fee_hours ?? Math.round((c.fixed_fee_revenue ?? c.monthly_budget) / Math.max(1, 0.4 * effSRate + 0.6 * effRRate))}
+                                    onChange={(val) => updateCustomership(c.id, { fixed_fee_hours: val })}
+                                  />
+                                </div>
+                                <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', lineHeight: 1.4 }}>
+                                  Implied rate:{' '}
+                                  <strong className="mono">
+                                    {Math.round((c.fixed_fee_revenue ?? c.monthly_budget) / Math.max(1, c.fixed_fee_hours ?? 1))} {scenario.currency}/h
+                                  </strong>
+                                  <br />
+                                  <span style={{ color: 'var(--ink-muted)' }}>
+                                    Revenue stays fixed if effort or rework spikes — extra hours cut margin directly.
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {c.contract_type === 'hybrid' && (
+                              <div
+                                className="two-col"
+                                style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 10, gap: 12 }}
+                              >
+                                <div
+                                  style={{
+                                    background: 'var(--bg-canvas)',
+                                    border: '1px solid var(--border-subtle)',
+                                    borderRadius: 6,
+                                    padding: '10px 12px',
+                                  }}
+                                >
+                                  <div className="field-label" style={{ color: 'var(--accent-teal)', marginBottom: 6 }}>
+                                    1. Fixed-Fee Base (Run / SLA — Protected First)
+                                  </div>
+                                  <div className="form-grid">
+                                    <div>
+                                      <label className="field-label">Fixed Fee ({scenario.currency}/mo)</label>
+                                      <NumericInput
+                                        min={0}
+                                        value={c.fixed_fee_revenue ?? 0}
+                                        onChange={(val) => updateCustomership(c.id, { fixed_fee_revenue: val })}
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="field-label">Expected Run Hours (h/mo)</label>
+                                      <NumericInput
+                                        min={0}
+                                        value={c.fixed_fee_hours ?? 0}
+                                        onChange={(val) => updateCustomership(c.id, { fixed_fee_hours: val })}
+                                      />
+                                    </div>
+                                  </div>
+                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
+                                    Implied fixed rate:{' '}
+                                    <strong className="mono">
+                                      {(c.fixed_fee_hours ?? 0) > 0
+                                        ? `${Math.round((c.fixed_fee_revenue ?? 0) / Math.max(1, c.fixed_fee_hours ?? 1))} ${scenario.currency}/h`
+                                        : '—'}
+                                    </strong>{' '}
+                                    · Overruns hit margin at €0 extra revenue.
+                                  </div>
+                                </div>
+
+                                <div
+                                  style={{
+                                    background: 'var(--bg-canvas)',
+                                    border: '1px solid var(--border-subtle)',
+                                    borderRadius: 6,
+                                    padding: '10px 12px',
+                                  }}
+                                >
+                                  <div className="field-label" style={{ color: 'var(--accent-blue)', marginBottom: 6 }}>
+                                    2. T&amp;M Variable (Continuous Dev / Change Requests)
+                                  </div>
+                                  <div className="form-grid">
+                                    <div>
+                                      <label className="field-label">T&amp;M Budget Unit</label>
+                                      <select
+                                        className="select"
+                                        value={c.tm_budget_type ?? 'monetary'}
+                                        onChange={(e) =>
+                                          updateCustomership(c.id, { tm_budget_type: e.target.value as BudgetType })
+                                        }
+                                      >
+                                        <option value="monetary">{scenario.currency}/mo</option>
+                                        <option value="hours">Hours/mo</option>
+                                      </select>
+                                    </div>
+                                    <div>
+                                      <label className="field-label">
+                                        T&amp;M Budget ({(c.tm_budget_type ?? 'monetary') === 'hours' ? 'h/mo' : `${scenario.currency}/mo`})
+                                      </label>
+                                      <NumericInput
+                                        min={0}
+                                        value={c.tm_budget ?? 0}
+                                        onChange={(val) => updateCustomership(c.id, { tm_budget: val })}
+                                      />
+                                    </div>
+                                  </div>
+                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
+                                    Billed at customer rates (<strong className="mono">{effSRate} / {effRRate} {scenario.currency}/h</strong>) · Flexes under capacity cap.
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
                           <div className="three-col">
                             {/* Column 1: 4 Complexity Sub-Factors */}
                             <div>
@@ -482,31 +790,6 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   </div>
                                 </div>
                               ))}
-                              <div className="form-grid" style={{ marginTop: 8 }}>
-                                <div>
-                                  <label className="field-label">Contract</label>
-                                  <select
-                                    className="select"
-                                    value={c.contract_type}
-                                    onChange={(e) => updateCustomership(c.id, { contract_type: e.target.value as ContractType })}
-                                  >
-                                    <option value="retainer">Retainer</option>
-                                    <option value="fixed_fee">Fixed Fee</option>
-                                    <option value="tm_cap">T&amp;M Cap</option>
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className="field-label">Schedule</label>
-                                  <select
-                                    className="select"
-                                    value={c.is_ongoing ? 'ongoing' : 'dated'}
-                                    onChange={(e) => updateCustomership(c.id, { is_ongoing: e.target.value === 'ongoing' })}
-                                  >
-                                    <option value="ongoing">Ongoing Retainer</option>
-                                    <option value="dated">Dated Engagement</option>
-                                  </select>
-                                </div>
-                              </div>
                             </div>
 
                             {/* Column 2: Weighted Skill Demand */}

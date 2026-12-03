@@ -188,3 +188,50 @@ def test_headcount_edits_across_extreme_and_asymmetric_values():
             res = run_all_models(sc)
             assert len(res.models) == 6
 
+
+def test_hybrid_fixed_fee_and_per_customer_rates():
+    """Verify per-customer Senior/Regular rate overrides and Hybrid Fixed-Fee + T&M commercial math."""
+    from app.engines.base import evaluate_month_baseline
+    from app.models.domain import BudgetType, ContractType
+
+    scen = _default_scenario()
+    nordbank = next(c for c in scen.customerships if c.id == "cust-nordbank")
+    assert nordbank.contract_type == ContractType.HYBRID
+    assert nordbank.senior_bill_rate == 168.0
+    assert nordbank.regular_bill_rate == 118.0
+
+    # Baseline month: Fixed-Fee (26k) + T&M (22k) = 48k revenue
+    snap_base = evaluate_month_baseline(scen, 1)
+    nb_base = snap_base.per_account["cust-nordbank"]
+    assert abs(nb_base["fixed_fee_revenue"] - 26000.0) < 1e-2
+    assert abs(nb_base["tm_revenue"] - 22000.0) < 1e-2
+    assert abs(nb_base["revenue"] - 48000.0) < 1e-2
+
+    # Effort shock (+25%): Fixed-Fee revenue stays flat at 26k while T&M revenue scales +25%
+    snap_shock = evaluate_month_baseline(scen, 1, demand_scale_overrides={"cust-nordbank": 1.25})
+    nb_shock = snap_shock.per_account["cust-nordbank"]
+    assert abs(nb_shock["fixed_fee_revenue"] - 26000.0) < 1e-2
+    assert abs(nb_shock["tm_revenue"] - 27500.0) < 1e-2
+    assert nb_shock["fixed_fee_hours"] > nb_base["fixed_fee_hours"]
+
+    # Per-customer bill rates override global pool rates on T&M hours account (KoneFlow)
+    kone_base = snap_base.per_account["cust-koneflow"]
+    scen_high_rate = scen.model_copy(deep=True)
+    kf = next(c for c in scen_high_rate.customerships if c.id == "cust-koneflow")
+    assert kf.tm_budget_type == BudgetType.HOURS
+    kf.senior_bill_rate = 210.0
+    kf.regular_bill_rate = 150.0
+    snap_hr = evaluate_month_baseline(scen_high_rate, 1)
+    assert snap_hr.per_account["cust-koneflow"]["tm_revenue"] > kone_base["tm_revenue"]
+    assert abs(snap_hr.per_account["cust-koneflow"]["fixed_fee_revenue"] - kone_base["fixed_fee_revenue"]) < 1e-2
+
+    # Deterministic & MILP expose total_fixed_fee_revenue and total_tm_revenue
+    det = run_deterministic(scen)
+    milp = run_milp(scen)
+    assert det.total_fixed_fee_revenue > 0
+    assert det.total_tm_revenue > 0
+    assert abs((det.total_fixed_fee_revenue + det.total_tm_revenue) - det.total_revenue) < 5.0
+    assert milp.total_fixed_fee_revenue > 0
+    assert milp.total_tm_revenue > 0
+
+

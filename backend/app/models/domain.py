@@ -19,6 +19,7 @@ class ContractType(StrEnum):
     RETAINER = "retainer"
     FIXED_FEE = "fixed_fee"
     TM_CAP = "tm_cap"
+    HYBRID = "hybrid"
 
 
 class RoleTier(StrEnum):
@@ -68,7 +69,7 @@ class ComplexityFactors(BaseModel):
 
 
 class Customership(BaseModel):
-    """A client/account engagement with hybrid budget and complexity."""
+    """A client/account engagement with hybrid Fixed-Fee + T&M commercials, custom pricing, and complexity."""
 
     id: str = Field(default_factory=lambda: f"cust-{uuid4().hex[:8]}")
     name: str = Field(min_length=1, max_length=120)
@@ -77,7 +78,20 @@ class Customership(BaseModel):
     contract_type: ContractType = ContractType.RETAINER
     # Monetary budget per active month (e.g., EUR/month) OR total hours per active month
     monthly_budget: float = Field(gt=0, description="EUR/month if monetary, or hours/month if hours")
-    # Optional rate overrides (falls back to global rate card when None)
+    # Optional Fixed-Fee + T&M split fields (for fixed_fee and hybrid contracts)
+    fixed_fee_revenue: float | None = Field(
+        default=None, ge=0, description="Fixed monthly fee (EUR/mo) for fixed_fee or hybrid accounts"
+    )
+    fixed_fee_hours: float | None = Field(
+        default=None, ge=0, description="Expected monthly run/SLA hours covered by the fixed fee"
+    )
+    tm_budget: float | None = Field(
+        default=None, ge=0, description="Monthly T&M variable budget (EUR/mo or h/mo) for hybrid accounts"
+    )
+    tm_budget_type: BudgetType = Field(
+        default=BudgetType.MONETARY, description="Whether hybrid tm_budget is monetary or hours"
+    )
+    # Optional per-customer rate overrides (falls back to global rate card when None)
     senior_bill_rate: float | None = Field(default=None, gt=0)
     regular_bill_rate: float | None = Field(default=None, gt=0)
 
@@ -386,9 +400,14 @@ class MonthlyCapacityPoint(BaseModel):
 class CustomershipAllocation(BaseModel):
     customership_id: str
     name: str
+    contract_type: str = "retainer"
+    senior_bill_rate_effective: float = 0.0
+    regular_bill_rate_effective: float = 0.0
     complexity_tier: int
     composite_complexity: float
     avg_monthly_billable_hours: float
+    fixed_fee_hours: float = 0.0
+    tm_hours: float = 0.0
     senior_hours: float
     regular_hours: float
     senior_share: float
@@ -396,6 +415,8 @@ class CustomershipAllocation(BaseModel):
     context_switch_hours: float
     unserved_hours: float = 0.0
     monthly_revenue: float
+    fixed_fee_revenue: float = 0.0
+    tm_revenue: float = 0.0
     monthly_cost: float
     margin_pct: float
     risk_score: float = 0.0
@@ -425,6 +446,8 @@ class ModelSummaryMetrics(BaseModel):
 
     # Financial & Risk
     total_revenue: float
+    total_fixed_fee_revenue: float = 0.0
+    total_tm_revenue: float = 0.0
     total_cost: float
     total_margin: float
     margin_pct: float

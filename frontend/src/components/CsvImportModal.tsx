@@ -23,11 +23,11 @@ const SAMPLE_PEOPLE_CSV = [
 ].join('\n');
 
 const SAMPLE_CUSTOMERSHIPS_CSV = [
-  'name (required),budget_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month',
-  'NordBank AWS Landing Zone,monetary,48000,5,AWS & Multi-Cloud Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen,true,1,6',
-  'KoneFlow Azure AKS Platform,hours,260,4,Kubernetes & GCP Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,Sami Virtanen,true,1,6',
-  'NordicRetail Azure Modernization,monetary,31000,2,Azure Cloud Squad,AWS:1.5;Azure:4.5;Google Cloud:1.5;Kubernetes:3,Veera Salonen,false,2,6',
-  'Minimal Optional Account,,25000,3,,,,,,',
+  'name (required),contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,preferred_team,required_skill_weights,mandatory_people',
+  'NordBank AWS Landing Zone,hybrid,monetary,48000,26000,165,22000,monetary,168,118,5,AWS & Multi-Cloud Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen',
+  'BalticGrid Multi-Region GKE,fixed_fee,monetary,39000,39000,285,,,162,114,4,Kubernetes & GCP Squad,AWS:3;Azure:2;Google Cloud:5;Kubernetes:5,Sami Virtanen',
+  'KoneFlow Azure AKS Platform,hybrid,hours,260,16500,120,140,hours,158,112,4,Kubernetes & GCP Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,',
+  'Minimal Optional Account,,,25000,,,,,,,3,,,',
 ].join('\n');
 
 function downloadCsvFile(filename: string, content: string) {
@@ -96,13 +96,19 @@ export const CsvImportModal: React.FC<Props> = ({
       downloadCsvFile(`${scenario.id}_people.csv`, [header, ...rows].join('\n'));
     } else {
       const header =
-        'name,budget_type,contract_type,monthly_budget,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month,priority,active';
+        'name,contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month,priority,active';
       const rows = scenario.customerships.map((c) =>
         [
           c.name,
-          c.budget_type,
           c.contract_type,
+          c.budget_type,
           c.monthly_budget,
+          c.fixed_fee_revenue ?? '',
+          c.fixed_fee_hours ?? '',
+          c.tm_budget ?? '',
+          c.tm_budget_type ?? 'monetary',
+          c.senior_bill_rate ?? '',
+          c.regular_bill_rate ?? '',
           c.complexity_tier,
           teamNameById[c.preferred_team_id || ''] ?? '',
           Object.entries(c.required_skill_weights)
@@ -249,11 +255,11 @@ export const CsvImportModal: React.FC<Props> = ({
           ) : (
             <>
               <strong>Columns:</strong>{' '}
-              <code className="mono">name*</code>, <code className="mono">monthly_budget</code> (default <code>20000</code>),{' '}
-              <code className="mono">complexity_tier</code> (<code>1–5</code>, default <code>3</code>),{' '}
-              <code className="mono">budget_type</code> (<code>monetary</code>/<code>hours</code>),{' '}
-              <code className="mono">preferred_team</code>, <code className="mono">required_skill_weights</code>,{' '}
-              <code className="mono">mandatory_people</code>
+              <code className="mono">name*</code>, <code className="mono">contract_type</code> (<code>retainer</code> / <code>tm_cap</code> / <code>fixed_fee</code> / <code>hybrid</code>),{' '}
+              <code className="mono">monthly_budget</code>, <code className="mono">complexity_tier</code> (<code>1–5</code>),{' '}
+              <code className="mono">senior_bill_rate</code>, <code className="mono">regular_bill_rate</code>
+              <br />
+              • <strong>Hybrid / Fixed-Fee:</strong> optional <code className="mono">fixed_fee_revenue</code>, <code className="mono">fixed_fee_hours</code>, <code className="mono">tm_budget</code>, <code className="mono">tm_budget_type</code> (<code>monetary</code>/<code>hours</code>). Leave rates blank to use global pool rates.
               <br />
               • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>3/5</code>). Import People first to match <code>mandatory_people</code> by name.
             </>

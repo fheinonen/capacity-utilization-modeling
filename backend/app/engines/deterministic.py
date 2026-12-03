@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.engines.base import (
     MONTH_LABELS,
     compute_utilization_triple,
+    effective_bill_rates,
     evaluate_month_baseline,
     fte_needed_for_effective_hours,
 )
@@ -30,6 +31,8 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
     acct_months: dict[str, int] = {}
 
     total_rev = 0.0
+    total_ff_rev = 0.0
+    total_tm_rev = 0.0
     total_cost = 0.0
     total_unserved = 0.0
     total_s_bill = 0.0
@@ -51,10 +54,13 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         s_mentor = snap.senior_mentoring
         s_cs = snap.senior_context
         r_cs = snap.regular_context
+        ff_rev_m = snap.fixed_fee_revenue
+        tm_rev_m = snap.tm_revenue
         rev_m = snap.revenue
         cost_m = snap.cost
 
-        # In supply-constrained mode, cap effective load at pool max_utilization
+        # In supply-constrained mode, cap effective load at pool max_utilization;
+        # protect Fixed-Fee SLA hours first and shed deferrable T&M hours before Fixed-Fee.
         if mode == CalculationMode.SUPPLY_CONSTRAINED:
             s_cap = s_avail * w_s.max_utilization
             r_cap = r_avail * w_r.max_utilization
@@ -69,9 +75,28 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
                 s_cs *= s_scale
                 r_bill *= r_scale
                 r_cs *= r_scale
-                # Scale revenue proportionally to served share
-                served_ratio = (s_bill + r_bill) / max(1e-6, snap.senior_billable + snap.regular_billable)
-                rev_m = snap.revenue * served_ratio
+                delivered_h = s_bill + r_bill
+                if snap.fixed_fee_hours > 0 or snap.tm_hours > 0:
+                    # Serve Fixed-Fee SLA hours first; remaining capacity serves T&M
+                    ff_served_ratio = (
+                        min(1.0, delivered_h / snap.fixed_fee_hours)
+                        if snap.fixed_fee_hours > 0
+                        else 1.0
+                    )
+                    rem_for_tm = max(0.0, delivered_h - snap.fixed_fee_hours)
+                    tm_served_ratio = (
+                        min(1.0, rem_for_tm / snap.tm_hours)
+                        if snap.tm_hours > 0
+                        else 0.0
+                    )
+                    ff_rev_m = snap.fixed_fee_revenue * ff_served_ratio
+                    tm_rev_m = snap.tm_revenue * tm_served_ratio
+                    rev_m = ff_rev_m + tm_rev_m
+                else:
+                    served_ratio = delivered_h / max(1e-6, snap.senior_billable + snap.regular_billable)
+                    rev_m = snap.revenue * served_ratio
+                    tm_rev_m = rev_m
+                    ff_rev_m = 0.0
                 # No overtime cost when strictly capped
                 cost_m = s_nom * w_s.cost_rate + r_nom * w_r.cost_rate
 
@@ -121,6 +146,8 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         )
 
         total_rev += rev_m
+        total_ff_rev += ff_rev_m
+        total_tm_rev += tm_rev_m
         total_cost += cost_m
         total_unserved += unserved_m
         total_s_bill += s_bill
@@ -142,13 +169,19 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         a = acct_accum[c.id]
         rev = a["revenue"] / n_m
         cost = a["cost"] / n_m
+        s_rate, r_rate = effective_bill_rates(c, scenario)
         allocations.append(
             CustomershipAllocation(
                 customership_id=c.id,
                 name=c.name,
+                contract_type=c.contract_type.value,
+                senior_bill_rate_effective=round(s_rate, 2),
+                regular_bill_rate_effective=round(r_rate, 2),
                 complexity_tier=c.complexity_tier,
                 composite_complexity=round(c.effective_factors().composite, 2),
                 avg_monthly_billable_hours=round(a["total_hours"] / n_m, 1),
+                fixed_fee_hours=round(a.get("fixed_fee_hours", 0.0) / n_m, 1),
+                tm_hours=round(a.get("tm_hours", 0.0) / n_m, 1),
                 senior_hours=round(a["senior_hours"] / n_m, 1),
                 regular_hours=round(a["regular_hours"] / n_m, 1),
                 senior_share=round(a["senior_share"] / n_m, 4),
@@ -156,6 +189,8 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
                 context_switch_hours=round(a["context_hours"] / n_m, 1),
                 unserved_hours=0.0,
                 monthly_revenue=round(rev, 2),
+                fixed_fee_revenue=round(a.get("fixed_fee_revenue", 0.0) / n_m, 2),
+                tm_revenue=round(a.get("tm_revenue", 0.0) / n_m, 2),
                 monthly_cost=round(cost, 2),
                 margin_pct=round(((rev - cost) / rev * 100.0) if rev > 0 else 0.0, 1),
                 risk_score=round(c.effective_factors().composite / 5.0, 3),
@@ -170,6 +205,8 @@ def run_deterministic(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         monthly_series=monthly_series,
         allocations=allocations,
         total_rev=total_rev,
+        total_ff_rev=total_ff_rev,
+        total_tm_rev=total_tm_rev,
         total_cost=total_cost,
         total_unserved=total_unserved,
         total_s_bill=total_s_bill,
@@ -204,6 +241,8 @@ def _aggregate_summary(
     total_s_bill: float,
     total_r_bill: float,
     diagnostics: dict,
+    total_ff_rev: float | None = None,
+    total_tm_rev: float | None = None,
     overload_prob_override: float | None = None,
     sla_risk_override: float | None = None,
 ) -> ModelSummaryMetrics:
@@ -234,6 +273,20 @@ def _aggregate_summary(
     margin_pct = (total_margin / total_rev * 100.0) if total_rev > 0 else 0.0
     rec_s_share = total_s_bill / max(1e-6, total_s_bill + total_r_bill)
 
+    if total_ff_rev is None or total_tm_rev is None:
+        alloc_rev = sum(a.monthly_revenue for a in allocations)
+        alloc_ff = sum(a.fixed_fee_revenue for a in allocations)
+        if alloc_rev > 0:
+            ff_share = min(1.0, max(0.0, alloc_ff / alloc_rev))
+            ff_val = total_rev * ff_share
+            tm_val = total_rev - ff_val
+        else:
+            ff_val = 0.0
+            tm_val = total_rev
+    else:
+        ff_val = total_ff_rev
+        tm_val = total_tm_rev
+
     sla_risk = (
         sla_risk_override
         if sla_risk_override is not None
@@ -261,6 +314,8 @@ def _aggregate_summary(
         peak_senior_effective_util=round(peak_s_eff, 4),
         peak_regular_effective_util=round(peak_r_eff, 4),
         total_revenue=round(total_rev, 2),
+        total_fixed_fee_revenue=round(ff_val, 2),
+        total_tm_revenue=round(tm_val, 2),
         total_cost=round(total_cost, 2),
         total_margin=round(total_margin, 2),
         margin_pct=round(margin_pct, 2),

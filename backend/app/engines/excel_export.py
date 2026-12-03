@@ -238,6 +238,8 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
         "Budget Type",
         "Contract",
         "Monthly Budget",
+        f"Senior Rate ({scenario.currency}/h)",
+        f"Regular Rate ({scenario.currency}/h)",
         "Tier (1-5)",
         "Composite",
         "Senior Share",
@@ -245,6 +247,8 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
         "Senior h/mo",
         "Regular h/mo",
         "Mentoring h/mo",
+        "Fixed-Fee Rev",
+        "T&M Rev",
         "Monthly Revenue",
         "Monthly Cost",
         "Margin %",
@@ -267,8 +271,11 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
         share = alloc.senior_share if alloc else compute_senior_share(c, scenario.parameters)
         tot_h = alloc.avg_monthly_billable_hours if alloc else 0.0
         mentor_h = alloc.mentoring_hours if alloc else 0.0
-        rev = alloc.monthly_revenue if alloc else 0.0
+        ff_rev = alloc.fixed_fee_revenue if alloc else 0.0
+        tm_rev = alloc.tm_revenue if alloc else 0.0
         cost = alloc.monthly_cost if alloc else 0.0
+        s_rate = c.senior_bill_rate if c.senior_bill_rate is not None else scenario.workforce.senior.bill_rate
+        r_rate = c.regular_bill_rate if c.regular_bill_rate is not None else scenario.workforce.regular.bill_rate
         mand_str = ", ".join(member_map.get(mid, mid) for mid in c.mandatory_member_ids)
         skills_str = ", ".join(f"{k} ({v:g}/5)" for k, v in c.required_skill_weights.items())
 
@@ -278,16 +285,20 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
             c.budget_type.value,
             c.contract_type.value,
             c.monthly_budget,
+            s_rate,
+            r_rate,
             c.complexity_tier,
             round(c.effective_factors().composite, 2),
             share,
             tot_h,
-            f"=I{r}*H{r}",
-            f"=I{r}-J{r}",
+            f"=K{r}*J{r}",
+            f"=K{r}-L{r}",
             mentor_h,
-            rev,
+            ff_rev,
+            tm_rev,
+            f"=O{r}+P{r}",
             cost,
-            f"=IF(M{r}>0,(M{r}-N{r})/M{r},0)",
+            f"=IF(Q{r}>0,(Q{r}-R{r})/Q{r},0)",
             mand_str or "Flexible",
             skills_str,
         ]
@@ -297,30 +308,32 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
             cell.border = THIN_BORDER
             if c_i == 5:
                 cell.number_format = cur_fmt if c.budget_type.value == "monetary" else FMT_DEC1
-            elif c_i in (7,):
-                cell.number_format = FMT_DEC2
-            elif c_i in (8, 15):
-                cell.number_format = FMT_PCT
-            elif c_i in (9, 10, 11, 12):
-                cell.number_format = FMT_DEC1
-            elif c_i in (13, 14):
+            elif c_i in (6, 7, 15, 16, 17, 18):
                 cell.number_format = cur_fmt
+            elif c_i in (9,):
+                cell.number_format = FMT_DEC2
+            elif c_i in (10, 19):
+                cell.number_format = FMT_PCT
+            elif c_i in (11, 12, 13, 14):
+                cell.number_format = FMT_DEC1
 
     end_r = start_r + max(0, len(active_custs) - 1)
     tot_r = end_r + 1
     ws2.cell(row=tot_r, column=1, value="Portfolio Total / Avg").font = FONT_BOLD
     for col_i, formula in [
-        (9, f"=SUM(I{start_r}:I{end_r})"),
-        (10, f"=SUM(J{start_r}:J{end_r})"),
         (11, f"=SUM(K{start_r}:K{end_r})"),
         (12, f"=SUM(L{start_r}:L{end_r})"),
         (13, f"=SUM(M{start_r}:M{end_r})"),
         (14, f"=SUM(N{start_r}:N{end_r})"),
-        (15, f"=IF(M{tot_r}>0,(M{tot_r}-N{tot_r})/M{tot_r},0)"),
+        (15, f"=SUM(O{start_r}:O{end_r})"),
+        (16, f"=SUM(P{start_r}:P{end_r})"),
+        (17, f"=SUM(Q{start_r}:Q{end_r})"),
+        (18, f"=SUM(R{start_r}:R{end_r})"),
+        (19, f"=IF(Q{tot_r}>0,(Q{tot_r}-R{tot_r})/Q{tot_r},0)"),
     ]:
         cell = ws2.cell(row=tot_r, column=col_i, value=formula)
         cell.font = FONT_BOLD
-        cell.number_format = cur_fmt if col_i in (13, 14) else (FMT_PCT if col_i == 15 else FMT_DEC1)
+        cell.number_format = cur_fmt if col_i in (15, 16, 17, 18) else (FMT_PCT if col_i == 19 else FMT_DEC1)
     for col_i in range(1, len(acct_headers) + 1):
         ws2.cell(row=tot_r, column=col_i).fill = FILL_TOTAL
         ws2.cell(row=tot_r, column=col_i).border = BOTTOM_TOTAL

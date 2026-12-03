@@ -1,5 +1,5 @@
 export type BudgetType = 'monetary' | 'hours';
-export type ContractType = 'retainer' | 'fixed_fee' | 'tm_cap';
+export type ContractType = 'retainer' | 'fixed_fee' | 'tm_cap' | 'hybrid';
 export type RoleTier = 'senior' | 'regular';
 export type CalculationMode = 'demand_driven' | 'supply_constrained' | 'target_utilization';
 export type AlgorithmPreset = 'conservative' | 'balanced' | 'aggressive' | 'custom';
@@ -18,6 +18,10 @@ export interface Customership {
   budget_type: BudgetType;
   contract_type: ContractType;
   monthly_budget: number;
+  fixed_fee_revenue?: number | null;
+  fixed_fee_hours?: number | null;
+  tm_budget?: number | null;
+  tm_budget_type?: BudgetType;
   senior_bill_rate?: number | null;
   regular_bill_rate?: number | null;
   complexity_tier: number;
@@ -166,9 +170,14 @@ export interface MonthlyCapacityPoint {
 export interface CustomershipAllocation {
   customership_id: string;
   name: string;
+  contract_type?: ContractType | string;
+  senior_bill_rate_effective?: number;
+  regular_bill_rate_effective?: number;
   complexity_tier: number;
   composite_complexity: number;
   avg_monthly_billable_hours: number;
+  fixed_fee_hours?: number;
+  tm_hours?: number;
   senior_hours: number;
   regular_hours: number;
   senior_share: number;
@@ -176,6 +185,8 @@ export interface CustomershipAllocation {
   context_switch_hours: number;
   unserved_hours: number;
   monthly_revenue: number;
+  fixed_fee_revenue?: number;
+  tm_revenue?: number;
   monthly_cost: number;
   margin_pct: number;
   risk_score: number;
@@ -197,6 +208,8 @@ export interface ModelSummaryMetrics {
   peak_senior_effective_util: number;
   peak_regular_effective_util: number;
   total_revenue: number;
+  total_fixed_fee_revenue?: number;
+  total_tm_revenue?: number;
   total_cost: number;
   total_margin: number;
   margin_pct: number;

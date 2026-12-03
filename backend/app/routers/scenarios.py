@@ -187,6 +187,12 @@ CSV_FIELDS = [
     "budget_type",
     "contract_type",
     "monthly_budget",
+    "fixed_fee_revenue",
+    "fixed_fee_hours",
+    "tm_budget",
+    "tm_budget_type",
+    "senior_bill_rate",
+    "regular_bill_rate",
     "complexity_tier",
     "technical_difficulty",
     "scope_uncertainty",
@@ -222,6 +228,12 @@ def export_customerships_csv(scenario_id: str, session: Session = Depends(get_se
                 "budget_type": c.budget_type.value,
                 "contract_type": c.contract_type.value,
                 "monthly_budget": c.monthly_budget,
+                "fixed_fee_revenue": "" if c.fixed_fee_revenue is None else c.fixed_fee_revenue,
+                "fixed_fee_hours": "" if c.fixed_fee_hours is None else c.fixed_fee_hours,
+                "tm_budget": "" if c.tm_budget is None else c.tm_budget,
+                "tm_budget_type": c.tm_budget_type.value,
+                "senior_bill_rate": "" if c.senior_bill_rate is None else c.senior_bill_rate,
+                "regular_bill_rate": "" if c.regular_bill_rate is None else c.regular_bill_rate,
                 "complexity_tier": c.complexity_tier,
                 "technical_difficulty": f.technical_difficulty,
                 "scope_uncertainty": f.scope_uncertainty,
@@ -528,8 +540,35 @@ async def import_customerships_csv(
             sla_criticality=max(1.0, min(5.0, _parse_float(row.get("sla_criticality") or "", float(tier)))),
         )
         b_type_raw = (row.get("budget_type") or "monetary").lower()
-        c_type_raw = (row.get("contract_type") or "retainer").lower()
-        budget_val = max(1.0, _parse_float(row.get("monthly_budget") or row.get("budget") or "20000", 20000.0))
+        c_type_raw = (row.get("contract_type") or "").lower().replace("-", "_").replace(" ", "_")
+
+        def _opt_pos_float(*keys: str) -> float | None:
+            for k in keys:
+                val = (row.get(k) or "").strip()
+                if val:
+                    parsed = _parse_float(val, -1.0)
+                    if parsed > 0:
+                        return parsed
+            return None
+
+        ff_rev = _opt_pos_float("fixed_fee_revenue", "fixed_fee", "fixed_revenue")
+        ff_hours = _opt_pos_float("fixed_fee_hours", "fixed_hours", "run_hours")
+        tm_bud = _opt_pos_float("tm_budget", "t_m_budget", "variable_budget")
+        tm_b_type_raw = (row.get("tm_budget_type") or b_type_raw or "monetary").lower()
+        s_rate_ov = _opt_pos_float("senior_bill_rate", "senior_rate")
+        r_rate_ov = _opt_pos_float("regular_bill_rate", "regular_rate")
+
+        if c_type_raw in ("retainer", "fixed_fee", "tm_cap", "hybrid"):
+            contract_type = ContractType(c_type_raw)
+        elif ff_rev is not None and tm_bud is not None:
+            contract_type = ContractType.HYBRID
+        elif ff_rev is not None:
+            contract_type = ContractType.FIXED_FEE
+        else:
+            contract_type = ContractType.RETAINER
+
+        fallback_budget = (ff_rev or 0.0) + (tm_bud or 0.0) if (ff_rev or tm_bud) else 20000.0
+        budget_val = max(1.0, _parse_float(row.get("monthly_budget") or row.get("budget") or "", fallback_budget))
 
         pref_team_raw = row.get("preferred_team_id") or row.get("preferred_team") or row.get("team") or ""
         pref_team_id = _resolve_or_create_team(scen, pref_team_raw)
@@ -549,12 +588,14 @@ async def import_customerships_csv(
                 name=name,
                 segment=row.get("segment") or "Cloud Platform",
                 budget_type=BudgetType.HOURS if b_type_raw.startswith("h") else BudgetType.MONETARY,
-                contract_type=(
-                    ContractType(c_type_raw)
-                    if c_type_raw in ("retainer", "fixed_fee", "tm_cap")
-                    else ContractType.RETAINER
-                ),
+                contract_type=contract_type,
                 monthly_budget=budget_val,
+                fixed_fee_revenue=ff_rev,
+                fixed_fee_hours=ff_hours,
+                tm_budget=tm_bud,
+                tm_budget_type=BudgetType.HOURS if tm_b_type_raw.startswith("h") else BudgetType.MONETARY,
+                senior_bill_rate=s_rate_ov,
+                regular_bill_rate=r_rate_ov,
                 complexity_tier=tier,
                 complexity_factors=factors,
                 is_ongoing=(row.get("is_ongoing") or "true").lower() not in ("false", "0", "no"),

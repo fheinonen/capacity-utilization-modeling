@@ -162,6 +162,12 @@ export const ComparisonDashboard: React.FC<Props> = ({
             <span className="mono">{fmtCurrency(activeModel.total_margin, comparison.currency)}</span>
             <span>on {fmtCurrency(activeModel.total_revenue, comparison.currency)}</span>
           </div>
+          {(activeModel.total_fixed_fee_revenue ?? 0) > 0 && (
+            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+              Fixed: <strong className="mono">{fmtCurrency(activeModel.total_fixed_fee_revenue ?? 0, comparison.currency)}</strong> · T&amp;M:{' '}
+              <strong className="mono">{fmtCurrency(activeModel.total_tm_revenue ?? 0, comparison.currency)}</strong>
+            </div>
+          )}
           <div className="kpi-sub" style={{ marginTop: 2 }}>
             <span className={riskBadgeClass(activeModel.sla_breach_risk)}>
               {activeModel.sla_breach_risk >= 0.25 ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}
@@ -603,6 +609,95 @@ export const ComparisonDashboard: React.FC<Props> = ({
             </div>
           </section>
         </>
+      )}
+
+      {/* 4. Per-Customer Commercials, Custom Rates & Fixed-Fee vs T&M Economics */}
+      {activeModel.customership_allocations.length > 0 && (
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h3 className="panel-title">Customer Pricing &amp; Commercial Breakdown (Avg / Month)</h3>
+              <p className="panel-subtitle">
+                Per-customer Senior/Regular rate card, Fixed-Fee Run vs. T&amp;M Continuous Dev revenue, hours, and account gross margin
+              </p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Contract</th>
+                  <th className="num">Rates (S / R)</th>
+                  <th className="num">Fixed-Fee Rev</th>
+                  <th className="num">T&amp;M Rev</th>
+                  <th className="num">Hours (S / R)</th>
+                  <th className="num">Cost</th>
+                  <th className="num">Margin %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {activeModel.customership_allocations.map((a) => {
+                  const cBadge =
+                    a.contract_type === 'hybrid'
+                      ? 'badge badge-teal'
+                      : a.contract_type === 'fixed_fee'
+                        ? 'badge badge-amber'
+                        : 'badge badge-neutral';
+                  const cLabel =
+                    a.contract_type === 'hybrid'
+                      ? 'Hybrid'
+                      : a.contract_type === 'fixed_fee'
+                        ? 'Fixed Fee'
+                        : a.contract_type === 'tm_cap'
+                          ? 'T&M Cap'
+                          : 'Retainer';
+                  return (
+                    <tr key={a.customership_id}>
+                      <td style={{ fontWeight: 600 }}>{a.name}</td>
+                      <td>
+                        <span className={cBadge}>{cLabel}</span>
+                      </td>
+                      <td className="num">
+                        {a.senior_bill_rate_effective
+                          ? `${fmtNum(a.senior_bill_rate_effective, 0)} / ${fmtNum(a.regular_bill_rate_effective ?? 0, 0)}`
+                          : '—'}
+                      </td>
+                      <td className="num">
+                        {(a.fixed_fee_revenue ?? 0) > 0
+                          ? fmtCurrency(a.fixed_fee_revenue ?? 0, comparison.currency)
+                          : '—'}
+                      </td>
+                      <td className="num">
+                        {(a.tm_revenue ?? 0) > 0
+                          ? fmtCurrency(a.tm_revenue ?? 0, comparison.currency)
+                          : '—'}
+                      </td>
+                      <td className="num">
+                        {fmtNum(a.senior_hours, 0)}h / {fmtNum(a.regular_hours, 0)}h
+                      </td>
+                      <td className="num">{fmtCurrency(a.monthly_cost, comparison.currency)}</td>
+                      <td
+                        className="num"
+                        style={{
+                          fontWeight: 600,
+                          color:
+                            a.margin_pct < 25
+                              ? 'var(--accent-red)'
+                              : a.margin_pct < 38
+                                ? 'var(--accent-amber)'
+                                : 'var(--accent-green)',
+                        }}
+                      >
+                        {fmtNum(a.margin_pct, 1)}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </>
   );

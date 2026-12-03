@@ -13,7 +13,7 @@ from app.engines.base import (
     effective_bill_rates,
     fte_needed_for_effective_hours,
     mentoring_hours_for_account,
-    monthly_billable_hours,
+    monthly_account_streams,
     norm_factor,
     regular_complexity_overhead,
     senior_share_bounds,
@@ -22,6 +22,7 @@ from app.engines.deterministic import _aggregate_summary
 from app.models.domain import (
     BudgetType,
     CalculationMode,
+    ContractType,
     CustomershipAllocation,
     ModelSummaryMetrics,
     MonthlyCapacityPoint,
@@ -42,6 +43,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
     acct_months: dict[str, int] = {}
 
     total_rev = 0.0
+    total_ff_rev = 0.0
+    total_tm_rev = 0.0
     total_cost = 0.0
     total_unserved = 0.0
     total_s_bill = 0.0
@@ -121,12 +124,15 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         mentor_coeffs = np.zeros(n)
         drag_coeffs = np.zeros(n)
         target_hours = np.zeros(n)
+        streams = []
 
         for i, cust in enumerate(active):
             s_rate, r_rate = effective_bill_rates(cust, scenario)
             base_share = compute_senior_share(cust, params)
             p_min, p_max = senior_share_bounds(cust, params)
-            tot_h, _, _ = monthly_billable_hours(cust, scenario, base_share, m)
+            st = monthly_account_streams(cust, scenario, base_share, m)
+            streams.append(st)
+            tot_h = st.total_hours
             target_hours[i] = tot_h
 
             m_coeff = mentoring_hours_for_account(cust, 1.0, params)
@@ -134,21 +140,26 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
             mentor_coeffs[i] = m_coeff
             drag_coeffs[i] = d_coeff
 
-            # Objective: minimize negative gross margin + unserved penalty + overflow cost
-            # Margin contribution per hour: bill_rate - incremental delivery & overhead cost
-            s_net_contrib = s_rate - (1.0 + s_cs) * w_s.cost_rate * 0.35
-            r_net_contrib = r_rate - ((1.0 + r_cs + d_coeff) * w_r.cost_rate + m_coeff * w_s.cost_rate) * 0.35
+            # T&M share earns marginal hourly revenue; Fixed-Fee share minimizes delivery cost
+            ff_share = st.fixed_fee_hours / max(1e-6, tot_h) if tot_h > 0 else 0.0
+            tm_share = 1.0 - ff_share
+
+            s_net_contrib = tm_share * s_rate - (1.0 + s_cs) * w_s.cost_rate * (0.35 + 0.65 * ff_share)
+            r_net_contrib = tm_share * r_rate - (
+                (1.0 + r_cs + d_coeff) * w_r.cost_rate + m_coeff * w_s.cost_rate
+            ) * (0.35 + 0.65 * ff_share)
 
             priority_boost = 1.0 + 0.12 * (cust.priority - 1.0)
             c_obj[i] = -s_net_contrib * priority_boost
             c_obj[n + i] = -r_net_contrib * priority_boost
 
-            blended_rate = base_share * s_rate + (1.0 - base_share) * r_rate
-            unserved_pen = blended_rate * params.unserved_penalty_multiplier * priority_boost
+            blended_rate = max(1.0, base_share * s_rate + (1.0 - base_share) * r_rate)
+            sla_protection_mult = 1.0 + 1.15 * ff_share
+            unserved_pen = blended_rate * params.unserved_penalty_multiplier * priority_boost * sla_protection_mult
             c_obj[2 * n + i] = unserved_pen
 
             # Demand fulfillment constraint:
-            if cust.budget_type == BudgetType.MONETARY:
+            if cust.contract_type in (ContractType.RETAINER, ContractType.TM_CAP) and cust.budget_type == BudgetType.MONETARY:
                 # s_i * s_rate + r_i * r_rate + u_i * blended_rate = budget * weight
                 budget_m = cust.monthly_budget * cust.activity_weight(m)
                 row = np.zeros(num_vars)
@@ -158,7 +169,7 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
                 A_eq_rows.append(row)
                 b_eq_vals.append(budget_m)
             else:
-                # s_i + r_i + u_i = target_hours
+                # Fixed-fee, Hybrid, and Hours-based accounts fulfill total target hours
                 row = np.zeros(num_vars)
                 row[i] = 1.0
                 row[n + i] = 1.0
@@ -247,11 +258,41 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         unserved_m = float(np.sum(u_vec))
 
         rev_m = 0.0
+        ff_rev_m = 0.0
+        tm_rev_m = 0.0
         for i, cust in enumerate(active):
-            s_rate, r_rate = effective_bill_rates(cust, scenario)
-            acc_rev = float(s_vec[i]) * s_rate + float(r_vec[i]) * r_rate
-            rev_m += acc_rev
+            st = streams[i]
+            s_rate, r_rate = st.senior_rate, st.regular_rate
             acc_tot = float(s_vec[i] + r_vec[i])
+            s_frac = float(s_vec[i]) / acc_tot if acc_tot > 1e-6 else compute_senior_share(cust, params)
+            eff_blended = s_frac * s_rate + (1.0 - s_frac) * r_rate
+
+            if cust.contract_type == ContractType.FIXED_FEE:
+                served_f = min(1.0, acc_tot / max(1e-6, st.fixed_fee_hours)) if st.fixed_fee_hours > 0 else 1.0
+                acc_ff_rev = st.fixed_fee_revenue * served_f
+                acc_tm_rev = 0.0
+                acc_ff_h = acc_tot
+                acc_tm_h = 0.0
+            elif cust.contract_type == ContractType.HYBRID:
+                ff_served = min(1.0, acc_tot / max(1e-6, st.fixed_fee_hours)) if st.fixed_fee_hours > 0 else 1.0
+                acc_ff_h = min(acc_tot, st.fixed_fee_hours)
+                acc_tm_h = max(0.0, acc_tot - st.fixed_fee_hours)
+                acc_ff_rev = st.fixed_fee_revenue * ff_served
+                if cust.tm_budget_type == BudgetType.MONETARY and st.tm_hours > 0:
+                    acc_tm_rev = st.tm_revenue * min(1.0, acc_tm_h / st.tm_hours)
+                else:
+                    acc_tm_rev = acc_tm_h * eff_blended
+            else:
+                acc_ff_rev = 0.0
+                acc_tm_rev = float(s_vec[i]) * s_rate + float(r_vec[i]) * r_rate
+                acc_ff_h = 0.0
+                acc_tm_h = acc_tot
+
+            acc_rev = acc_ff_rev + acc_tm_rev
+            rev_m += acc_rev
+            ff_rev_m += acc_ff_rev
+            tm_rev_m += acc_tm_rev
+
             acc_m = float(mentor_coeffs[i] * r_vec[i])
             acc_cs = float(s_vec[i] * s_cs + r_vec[i] * (r_cs + drag_coeffs[i]))
             acc_cost = (float(s_vec[i]) + acc_m + float(s_vec[i]) * s_cs) * w_s.cost_rate + (
@@ -262,6 +303,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
             if cust.id not in acct_accum:
                 acct_accum[cust.id] = {
                     "total_hours": 0.0,
+                    "fixed_fee_hours": 0.0,
+                    "tm_hours": 0.0,
                     "senior_hours": 0.0,
                     "regular_hours": 0.0,
                     "senior_share": 0.0,
@@ -269,9 +312,13 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
                     "context_hours": 0.0,
                     "unserved_hours": 0.0,
                     "revenue": 0.0,
+                    "fixed_fee_revenue": 0.0,
+                    "tm_revenue": 0.0,
                     "cost": 0.0,
                 }
             acct_accum[cust.id]["total_hours"] += acc_tot
+            acct_accum[cust.id]["fixed_fee_hours"] += acc_ff_h
+            acct_accum[cust.id]["tm_hours"] += acc_tm_h
             acct_accum[cust.id]["senior_hours"] += float(s_vec[i])
             acct_accum[cust.id]["regular_hours"] += float(r_vec[i])
             acct_accum[cust.id]["senior_share"] += (float(s_vec[i]) / acc_tot) if acc_tot > 1e-6 else 0.0
@@ -279,6 +326,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
             acct_accum[cust.id]["context_hours"] += acc_cs
             acct_accum[cust.id]["unserved_hours"] += float(u_vec[i])
             acct_accum[cust.id]["revenue"] += acc_rev
+            acct_accum[cust.id]["fixed_fee_revenue"] += acc_ff_rev
+            acct_accum[cust.id]["tm_revenue"] += acc_tm_rev
             acct_accum[cust.id]["cost"] += acc_cost
 
         cost_m = (
@@ -331,6 +380,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         )
 
         total_rev += rev_m
+        total_ff_rev += ff_rev_m
+        total_tm_rev += tm_rev_m
         total_cost += cost_m
         total_unserved += unserved_m
         total_s_bill += s_bill
@@ -346,13 +397,19 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         a = acct_accum[cust.id]
         rev = a["revenue"] / nm
         cost = a["cost"] / nm
+        s_rate, r_rate = effective_bill_rates(cust, scenario)
         allocations.append(
             CustomershipAllocation(
                 customership_id=cust.id,
                 name=cust.name,
+                contract_type=cust.contract_type.value,
+                senior_bill_rate_effective=round(s_rate, 2),
+                regular_bill_rate_effective=round(r_rate, 2),
                 complexity_tier=cust.complexity_tier,
                 composite_complexity=round(cust.effective_factors().composite, 2),
                 avg_monthly_billable_hours=round(a["total_hours"] / nm, 1),
+                fixed_fee_hours=round(a["fixed_fee_hours"] / nm, 1),
+                tm_hours=round(a["tm_hours"] / nm, 1),
                 senior_hours=round(a["senior_hours"] / nm, 1),
                 regular_hours=round(a["regular_hours"] / nm, 1),
                 senior_share=round(a["senior_share"] / nm, 4),
@@ -360,6 +417,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
                 context_switch_hours=round(a["context_hours"] / nm, 1),
                 unserved_hours=round(a["unserved_hours"] / nm, 1),
                 monthly_revenue=round(rev, 2),
+                fixed_fee_revenue=round(a["fixed_fee_revenue"] / nm, 2),
+                tm_revenue=round(a["tm_revenue"] / nm, 2),
                 monthly_cost=round(cost, 2),
                 margin_pct=round(((rev - cost) / rev * 100.0) if rev > 0 else 0.0, 1),
                 risk_score=round(
@@ -377,6 +436,8 @@ def run_milp(scenario: ScenarioConfig) -> ModelSummaryMetrics:
         monthly_series=monthly_series,
         allocations=allocations,
         total_rev=total_rev,
+        total_ff_rev=total_ff_rev,
+        total_tm_rev=total_tm_rev,
         total_cost=total_cost,
         total_unserved=total_unserved,
         total_s_bill=total_s_bill,
