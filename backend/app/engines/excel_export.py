@@ -234,7 +234,7 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
 
     acct_headers = [
         "Customership",
-        "Preferred Team",
+        "Responsible Team(s)",
         "Budget Type",
         "Contract",
         "Monthly Budget",
@@ -278,10 +278,11 @@ def build_excel_workbook(scenario: ScenarioConfig, roster_month: int = 1) -> byt
         r_rate = c.regular_bill_rate if c.regular_bill_rate is not None else scenario.workforce.regular.bill_rate
         mand_str = ", ".join(member_map.get(mid, mid) for mid in c.mandatory_member_ids)
         skills_str = ", ".join(f"{k} ({v:g}/5)" for k, v in c.required_skill_weights.items())
+        resp_names = [team_map[tid] for tid in c.effective_team_ids() if tid in team_map]
 
         row_vals = [
             c.name,
-            team_map.get(c.preferred_team_id or "", "Any Team"),
+            ", ".join(resp_names) if resp_names else "Any team",
             c.budget_type.value,
             c.contract_type.value,
             c.monthly_budget,

@@ -194,6 +194,10 @@ export function getSeedScenarios(): ScenarioConfig[] {
         "min_senior_share_override": null,
         "max_senior_share_override": null,
         "preferred_team_id": "team-cloud",
+        "responsible_team_ids": [
+          "team-cloud",
+          "team-k8s"
+        ],
         "required_skills": [
           "AWS",
           "Azure",
@@ -240,6 +244,9 @@ export function getSeedScenarios(): ScenarioConfig[] {
         "min_senior_share_override": null,
         "max_senior_share_override": null,
         "preferred_team_id": "team-k8s",
+        "responsible_team_ids": [
+          "team-k8s"
+        ],
         "required_skills": [
           "AWS",
           "Azure",
@@ -285,6 +292,10 @@ export function getSeedScenarios(): ScenarioConfig[] {
         "min_senior_share_override": null,
         "max_senior_share_override": null,
         "preferred_team_id": "team-k8s",
+        "responsible_team_ids": [
+          "team-k8s",
+          "team-azure"
+        ],
         "required_skills": [
           "AWS",
           "Azure",

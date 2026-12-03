@@ -115,7 +115,7 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
     [],
     [
       'Customership',
-      'Preferred Team',
+      'Responsible Team(s)',
       'Budget Type',
       'Contract',
       'Monthly Budget',
@@ -147,9 +147,15 @@ export function buildExcelWorkbookLocal(scenario: ScenarioConfig, rosterMonth = 
     const rRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
     const mand = c.mandatory_member_ids.map((id) => memberMap[id] ?? id).join(', ') || 'Flexible';
     const skills = Object.entries(c.required_skill_weights).map(([k, v]) => `${k} (${v}/5)`).join(', ');
+    const respIds = c.responsible_team_ids?.length
+      ? c.responsible_team_ids
+      : c.preferred_team_id
+        ? [c.preferred_team_id]
+        : [];
+    const respNames = respIds.map((tid) => teamMap[tid]).filter(Boolean);
     ws2Rows.push([
       c.name,
-      teamMap[c.preferred_team_id || ''] ?? 'Any Team',
+      respNames.length ? respNames.join(', ') : 'Any team',
       c.budget_type,
       c.contract_type,
       numCell(c.monthly_budget, c.budget_type === 'monetary' ? curFmt : DEC1),

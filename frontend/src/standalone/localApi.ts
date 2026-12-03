@@ -324,7 +324,20 @@ export const localApi = {
       const sw = Object.keys(parsedSw).length
         ? parsedSw
         : { AWS: dSk, Azure: dSk, 'Google Cloud': dSk, Kubernetes: dSk };
-      const teamId = resolveOrCreateTeam(scen, row.preferred_team_id || row.preferred_team || row.team || '');
+      const rawTeams =
+        row.responsible_team_ids ||
+        row.responsible_teams ||
+        row.teams ||
+        row.preferred_team_id ||
+        row.preferred_team ||
+        row.team ||
+        '';
+      const respTeamIds: string[] = [];
+      for (const tok of rawTeams.split(/[;|]/)) {
+        const tid = resolveOrCreateTeam(scen, tok);
+        if (tid && !respTeamIds.includes(tid)) respTeamIds.push(tid);
+      }
+      const teamId = respTeamIds[0] ?? null;
       const mand = resolveMandatoryMembers(scen, row.mandatory_member_ids || row.mandatory_people || row.mandatory || '');
       const bTypeRaw = (row.budget_type || 'monetary').toLowerCase();
       const cTypeRaw = (row.contract_type || '').toLowerCase().replace(/[-\s]+/g, '_');
@@ -381,6 +394,7 @@ export const localApi = {
         ramp_months: Math.max(0, Math.min(6, Math.round(parseNum(row.ramp_months || '0', 0)))),
         priority: Math.max(0.1, Math.min(5, parseNum(row.priority || '2.5', 2.5))),
         preferred_team_id: teamId,
+        responsible_team_ids: respTeamIds,
         required_skills: Object.keys(sw),
         required_skill_weights: sw,
         mandatory_member_ids: mand,

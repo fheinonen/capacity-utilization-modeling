@@ -214,13 +214,18 @@ def solve_roster_assignment(scenario: ScenarioConfig, month: int = 1) -> RosterA
     params = scenario.parameters
 
     member_loads: list[RosterPersonLoad] = []
-    cust_assigned: dict[str, dict] = {
-        c.id: {
+    cust_assigned: dict[str, dict] = {}
+    for c in active_custs:
+        resp_ids = c.effective_team_ids()
+        resp_names = [team_name_by_id[tid] for tid in resp_ids if tid in team_name_by_id]
+        cust_assigned[c.id] = {
             "customership_id": c.id,
             "name": c.name,
             "complexity_tier": c.complexity_tier,
-            "preferred_team_id": c.preferred_team_id,
-            "preferred_team_name": team_name_by_id.get(c.preferred_team_id or "", "Any Team"),
+            "preferred_team_id": resp_ids[0] if resp_ids else None,
+            "preferred_team_name": ", ".join(resp_names) if resp_names else "Any team",
+            "responsible_team_ids": resp_ids,
+            "responsible_team_names": resp_names,
             "senior_required": round(snap.per_account[c.id]["senior_hours"], 1),
             "senior_assigned": 0.0,
             "regular_required": round(snap.per_account[c.id]["regular_hours"], 1),
@@ -231,8 +236,6 @@ def solve_roster_assignment(scenario: ScenarioConfig, month: int = 1) -> RosterA
             "weighted_skill_coverage": 0.0,
             "assigned_staff": [],
         }
-        for c in active_custs
-    }
 
     total_obj = 0.0
     total_cs = 0.0
@@ -331,13 +334,14 @@ def solve_roster_assignment(scenario: ScenarioConfig, month: int = 1) -> RosterA
 
         for c_i, cust in enumerate(active_custs):
             c_obj[idx_u(c_i)] = 1200.0 * cust.priority
+            resp_teams = set(cust.effective_team_ids())
             for p_i, emp in enumerate(role_members):
                 aff = _weighted_skill_affinity(emp, cust)
                 affinity_matrix[p_i, c_i] = aff
-                # Team cohesion penalty if customer prefers a different team
+                # Team cohesion penalty if customer has responsible team(s) and member is outside all of them
                 cross_team_pen = (
                     16.0
-                    if (cust.preferred_team_id and emp.team_id and cust.preferred_team_id != emp.team_id)
+                    if (resp_teams and emp.team_id and emp.team_id not in resp_teams)
                     else 0.0
                 )
                 # Reward weighted skill proficiency strongly on hourly allocation and activation
@@ -425,8 +429,9 @@ def solve_roster_assignment(scenario: ScenarioConfig, month: int = 1) -> RosterA
                     mentor_h += mh
                     is_mand = emp.id in cust.mandatory_member_ids
                     aff = float(affinity_matrix[p_i, c_i])
+                    resp_teams = set(cust.effective_team_ids())
                     is_cross_team = bool(
-                        cust.preferred_team_id and emp.team_id and cust.preferred_team_id != emp.team_id
+                        resp_teams and emp.team_id and emp.team_id not in resp_teams
                     )
                     if is_cross_team:
                         cross_team_count += 1
@@ -590,12 +595,13 @@ def optimize_balanced_teams(scenario: ScenarioConfig) -> TeamBalanceResponse:
     ub = np.full(num_vars, np.inf)
     ub[:n_z] = 1.0
 
-    # Preferred team affinity for members who are mandatory on customerships owned by a team
+    # Preferred team affinity for members who are mandatory on customerships owned by 1+ teams
     member_preferred_teams: dict[str, set[str]] = {}
     for c in scenario.customerships:
-        if c.active and c.preferred_team_id:
+        resp_ids = c.effective_team_ids()
+        if c.active and resp_ids:
             for mid in c.mandatory_member_ids:
-                member_preferred_teams.setdefault(mid, set()).add(c.preferred_team_id)
+                member_preferred_teams.setdefault(mid, set()).update(resp_ids)
 
     c_obj = np.zeros(num_vars)
     # Small preference for keeping mandatory-pinned people in their customership's team & minimizing churn

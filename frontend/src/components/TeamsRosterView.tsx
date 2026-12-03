@@ -99,6 +99,19 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       ...scenario,
       teams: scenario.teams.filter((t) => t.id !== id),
       roster: scenario.roster.map((m) => (m.team_id === id ? { ...m, team_id: null } : m)),
+      customerships: scenario.customerships.map((c) => {
+        const cur = c.responsible_team_ids?.length
+          ? c.responsible_team_ids
+          : c.preferred_team_id
+            ? [c.preferred_team_id]
+            : [];
+        const next = cur.filter((tid) => tid !== id);
+        return {
+          ...c,
+          responsible_team_ids: next,
+          preferred_team_id: next[0] ?? null,
+        };
+      }),
     });
   };
 
@@ -392,7 +405,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 <thead>
                   <tr>
                     <th>Customer</th>
-                    <th>Preferred team</th>
+                    <th>Responsible teams</th>
                     <th className="num">Senior (asgn / req)</th>
                     <th className="num">Regular (asgn / req)</th>
                     <th className="num">Skill match</th>
@@ -400,12 +413,40 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                   </tr>
                 </thead>
                 <tbody>
-                  {rosterResult.customership_coverage.map((cov) => (
-                    <tr key={cov.customership_id}>
-                      <td style={{ fontWeight: 600 }}>{cov.name}</td>
-                      <td>
-                        <span className="badge badge-neutral">{cov.preferred_team_name}</span>
-                      </td>
+                  {rosterResult.customership_coverage.map((cov) => {
+                    const respIds = cov.responsible_team_ids?.length
+                      ? cov.responsible_team_ids
+                      : cov.preferred_team_id
+                        ? [cov.preferred_team_id]
+                        : [];
+                    const respList = respIds
+                      .map((tid) => scenario.teams.find((t) => t.id === tid))
+                      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+                    return (
+                      <tr key={cov.customership_id}>
+                        <td style={{ fontWeight: 600 }}>{cov.name}</td>
+                        <td>
+                          {respList.length > 0 ? (
+                            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                              {respList.map((t) => (
+                                <span key={t.id} className="badge badge-neutral">
+                                  <span
+                                    style={{
+                                      width: 7,
+                                      height: 7,
+                                      borderRadius: 99,
+                                      background: t.color,
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  {t.name}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="badge badge-neutral">{cov.preferred_team_name || 'Any team'}</span>
+                          )}
+                        </td>
                       <td className="num">
                         {fmtNum(cov.senior_assigned, 0)}h / {fmtNum(cov.senior_required, 0)}h
                       </td>
@@ -431,8 +472,9 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                           ))}
                         </div>
                       </td>
-                    </tr>
-                  ))}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

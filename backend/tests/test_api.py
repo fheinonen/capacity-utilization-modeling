@@ -96,10 +96,10 @@ def test_full_api_lifecycle():
         assert rimp_json["workforce"]["regular"]["fte_count"] == 0.8
         assert any(t["name"] == "New Sovereign Cloud Squad" for t in rimp_json["teams"])
 
-        # Import customership referencing Matti by person name & new squad by team name
+        # Import customership referencing Matti by person name & 2 responsible squads (semicolon-separated)
         cust_by_name_csv = (
-            "name,budget_type,monthly_budget,complexity_tier,preferred_team,mandatory_people\n"
-            "GovCloud Sovereign,monetary,32000,5,New Sovereign Cloud Squad,Matti Meikäläinen\n"
+            "name,budget_type,monthly_budget,complexity_tier,responsible_teams,mandatory_people\n"
+            "GovCloud Sovereign,monetary,32000,5,New Sovereign Cloud Squad;Azure Cloud Squad,Matti Meikäläinen\n"
         )
         r_cimp2 = client.post(
             f"/api/scenarios/{clone_id}/import/csv?replace=true",
@@ -107,7 +107,19 @@ def test_full_api_lifecycle():
         )
         assert r_cimp2.status_code == 200
         matti_id = rimp_json["roster"][0]["id"]
-        assert matti_id in r_cimp2.json()["customerships"][0]["mandatory_member_ids"]
+        gov_cust = r_cimp2.json()["customerships"][0]
+        assert matti_id in gov_cust["mandatory_member_ids"]
+        assert len(gov_cust["responsible_team_ids"]) == 2
+        assert gov_cust["preferred_team_id"] == gov_cust["responsible_team_ids"][0]
+
+        # Verify roster MILP honors both responsible teams with zero cross-team penalty
+        r_multi = client.post("/api/modeling/roster-assign?month=1", json=r_cimp2.json())
+        assert r_multi.status_code == 200
+        multi_cov = r_multi.json()["customership_coverage"][0]
+        assert len(multi_cov["responsible_team_ids"]) == 2
+        assert "New Sovereign Cloud Squad" in multi_cov["responsible_team_names"]
+        assert "Azure Cloud Squad" in multi_cov["responsible_team_names"]
+        assert r_multi.json()["cross_team_assignments"] == 0
 
         # Import hybrid account with custom Senior & Regular bill rates
         hybrid_csv = (

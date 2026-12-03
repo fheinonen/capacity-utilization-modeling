@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -204,6 +205,7 @@ CSV_FIELDS = [
     "ramp_months",
     "priority",
     "preferred_team_id",
+    "responsible_team_ids",
     "required_skill_weights",
     "mandatory_member_ids",
     "active",
@@ -220,6 +222,7 @@ def export_customerships_csv(scenario_id: str, session: Session = Depends(get_se
         f = c.effective_factors()
         sk_str = ";".join(f"{k}:{v}" for k, v in c.required_skill_weights.items())
         mand_str = ";".join(c.mandatory_member_ids)
+        resp_teams = c.effective_team_ids()
         writer.writerow(
             {
                 "id": c.id,
@@ -244,7 +247,8 @@ def export_customerships_csv(scenario_id: str, session: Session = Depends(get_se
                 "end_month": c.end_month,
                 "ramp_months": c.ramp_months,
                 "priority": c.priority,
-                "preferred_team_id": c.preferred_team_id or "",
+                "preferred_team_id": resp_teams[0] if resp_teams else "",
+                "responsible_team_ids": ";".join(resp_teams),
                 "required_skill_weights": sk_str,
                 "mandatory_member_ids": mand_str,
                 "active": str(c.active).lower(),
@@ -598,8 +602,21 @@ async def import_customerships_csv(
         fallback_budget = (ff_rev or 0.0) + (tm_bud or 0.0) if (ff_rev or tm_bud) else defs.default_monthly_budget
         budget_val = max(1.0, _parse_float(row.get("monthly_budget") or row.get("budget") or "", fallback_budget))
 
-        pref_team_raw = row.get("preferred_team_id") or row.get("preferred_team") or row.get("team") or ""
-        pref_team_id = _resolve_or_create_team(scen, pref_team_raw)
+        pref_team_raw = (
+            row.get("responsible_team_ids")
+            or row.get("responsible_teams")
+            or row.get("teams")
+            or row.get("preferred_team_id")
+            or row.get("preferred_team")
+            or row.get("team")
+            or ""
+        )
+        resp_team_ids: list[str] = []
+        for token in re.split(r"[;|]", pref_team_raw):
+            tid = _resolve_or_create_team(scen, token)
+            if tid and tid not in resp_team_ids:
+                resp_team_ids.append(tid)
+        pref_team_id = resp_team_ids[0] if resp_team_ids else None
         mand_raw = row.get("mandatory_member_ids") or row.get("mandatory_people") or row.get("mandatory") or ""
         mand_ids = _resolve_mandatory_members(scen, mand_raw)
         skills_raw = row.get("required_skill_weights") or row.get("skills") or ""
@@ -633,6 +650,7 @@ async def import_customerships_csv(
                 ramp_months=max(0, min(6, int(round(_parse_float(row.get("ramp_months") or "0", 0.0))))),
                 priority=max(0.1, min(5.0, _parse_float(row.get("priority") or "2.5", 2.5))),
                 preferred_team_id=pref_team_id,
+                responsible_team_ids=resp_team_ids,
                 required_skill_weights=parsed_skills,
                 mandatory_member_ids=mand_ids,
                 active=(row.get("active") or "true").lower() not in ("false", "0", "no"),

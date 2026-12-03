@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Lock, Plus, Trash2, Upload } from 'lucide-react';
 import {
   DEFAULT_SCENARIO_DEFAULTS,
+  getCustomerTeamIds,
   type BudgetType,
   type ContractType,
   type Customership,
@@ -62,6 +63,20 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
     });
   };
 
+  const setResponsibleTeams = (c: Customership, nextIds: string[]) => {
+    const dedup = Array.from(new Set(nextIds.filter(Boolean)));
+    updateCustomership(c.id, {
+      responsible_team_ids: dedup,
+      preferred_team_id: dedup[0] ?? null,
+    });
+  };
+
+  const toggleResponsibleTeam = (c: Customership, teamId: string) => {
+    const cur = getCustomerTeamIds(c);
+    const next = cur.includes(teamId) ? cur.filter((id) => id !== teamId) : [...cur, teamId];
+    setResponsibleTeams(c, next);
+  };
+
   const switchContractType = (c: Customership, nextType: ContractType) => {
     const sRate = c.senior_bill_rate ?? scenario.workforce.senior.bill_rate;
     const rRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
@@ -102,6 +117,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
     const ffRev = isHybrid ? Math.round((defs.default_monthly_budget * 0.55) / 500) * 500 : isFixed ? defs.default_monthly_budget : null;
     const ffHrs = ffRev ? Math.max(10, Math.round(ffRev / approxBlended)) : null;
     const tmBud = isHybrid ? Math.round((defs.default_monthly_budget * 0.45) / 500) * 500 : null;
+    const defaultTeamId = scenario.teams[0]?.id ?? null;
 
     const fresh: Customership = {
       id: `cust-${Math.random().toString(36).slice(2, 8)}`,
@@ -121,7 +137,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       end_month: scenario.horizon_months,
       ramp_months: 0,
       priority: 2.5,
-      preferred_team_id: scenario.teams[0]?.id ?? null,
+      preferred_team_id: defaultTeamId,
+      responsible_team_ids: defaultTeamId ? [defaultTeamId] : [],
       required_skills: ['AWS', 'Azure', 'Google Cloud', 'Kubernetes'],
       required_skill_weights: { AWS: dSk, Azure: dSk, 'Google Cloud': dSk, Kubernetes: dSk },
       mandatory_member_ids: [],
@@ -423,7 +440,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 <th style={{ width: 28 }}></th>
                 <th>Active</th>
                 <th>Customer</th>
-                <th>Preferred team</th>
+                <th>Responsible teams</th>
                 <th>Contract</th>
                 <th className="num">Monthly commercials</th>
                 <th>Complexity (1–5)</th>
@@ -445,6 +462,11 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 const mandNames = c.mandatory_member_ids
                   .map((id) => scenario.roster.find((r) => r.id === id)?.name)
                   .filter(Boolean);
+                const respIds = getCustomerTeamIds(c);
+                const respTeams = respIds
+                  .map((tid) => scenario.teams.find((t) => t.id === tid))
+                  .filter((t): t is NonNullable<typeof t> => Boolean(t));
+                const availableTeams = scenario.teams.filter((t) => !respIds.includes(t.id));
                 const hasCustomRates = c.senior_bill_rate != null || c.regular_bill_rate != null;
                 const effSRate = c.senior_bill_rate ?? scenario.workforce.senior.bill_rate;
                 const effRRate = c.regular_bill_rate ?? scenario.workforce.regular.bill_rate;
@@ -475,24 +497,77 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                           onChange={(e) => updateCustomership(c.id, { name: e.target.value })}
                         />
                         {hasCustomRates && (
-                          <div style={{ fontSize: 11, color: 'var(--accent-teal)', marginTop: 3 }}>
-                            Rates: <span className="mono">{effSRate} / {effRRate} {scenario.currency}/h</span>
+                          <div style={{ fontSize: 11, color: 'var(--accent-primary)', marginTop: 3 }}>
+                            Rates: <span className="tnum">{effSRate} / {effRRate} {scenario.currency}/h</span>
                           </div>
                         )}
                       </td>
-                      <td style={{ minWidth: 145 }}>
-                        <select
-                          className="select"
-                          value={c.preferred_team_id ?? ''}
-                          onChange={(e) => updateCustomership(c.id, { preferred_team_id: e.target.value || null })}
-                        >
-                          <option value="">Any Team</option>
-                          {scenario.teams.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                        </select>
+                      <td style={{ minWidth: 190 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          {respTeams.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                              {respTeams.map((t) => (
+                                <span
+                                  key={t.id}
+                                  className="skill-chip"
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, paddingRight: 4 }}
+                                >
+                                  <span
+                                    style={{
+                                      width: 7,
+                                      height: 7,
+                                      borderRadius: 99,
+                                      background: t.color,
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  <span>{t.name}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleResponsibleTeam(c, t.id)}
+                                    title={`Remove ${t.name}`}
+                                    aria-label={`Remove ${t.name}`}
+                                    style={{
+                                      border: 'none',
+                                      background: 'transparent',
+                                      color: 'var(--ink-muted)',
+                                      cursor: 'pointer',
+                                      padding: '0 2px',
+                                      fontSize: 13,
+                                      lineHeight: 1,
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {availableTeams.length > 0 ? (
+                            <select
+                              className="select"
+                              style={{ height: 28, fontSize: 12 }}
+                              value=""
+                              aria-label={`Add responsible team for ${c.name}`}
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  setResponsibleTeams(c, [...respIds, e.target.value]);
+                                }
+                              }}
+                            >
+                              <option value="">
+                                {respTeams.length === 0 ? 'Any team (add team…)' : '+ Add another team…'}
+                              </option>
+                              {availableTeams.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                  {t.name}
+                                </option>
+                              ))}
+                            </select>
+                          ) : respTeams.length === 0 ? (
+                            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Any team</span>
+                          ) : null}
+                        </div>
                       </td>
                       <td style={{ minWidth: 132 }}>
                         <select
@@ -980,15 +1055,64 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                               </div>
                             </div>
 
-                            {/* Column 3: Mandatory Selected People */}
-                            <div>
-                              <div className="field-label" style={{ marginBottom: 6 }}>
-                                <Lock size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
-                                Mandatory people (hard MILP constraint)
-                              </div>
-                              <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 8px' }}>
-                                Select named people who must be assigned to {c.name}:
-                              </p>
+                            {/* Column 3: Responsible Teams & Mandatory Selected People */}
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                              {scenario.teams.length > 0 && (
+                                <div>
+                                  <div className="field-label" style={{ marginBottom: 4 }}>
+                                    Responsible teams (1 or more)
+                                  </div>
+                                  <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 6px' }}>
+                                    Engineers from any selected team are treated as in-team with zero cross-team penalty:
+                                  </p>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                    {scenario.teams.map((t) => {
+                                      const selected = respIds.includes(t.id);
+                                      return (
+                                        <label
+                                          key={t.id}
+                                          style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 6,
+                                            fontSize: 12,
+                                            cursor: 'pointer',
+                                            padding: '4px 8px',
+                                            borderRadius: 'var(--radius-control)',
+                                            border: `1px solid ${selected ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
+                                            background: selected ? 'var(--accent-primary-soft)' : 'var(--bg-surface)',
+                                          }}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={selected}
+                                            onChange={() => toggleResponsibleTeam(c, t.id)}
+                                          />
+                                          <span
+                                            style={{
+                                              width: 7,
+                                              height: 7,
+                                              borderRadius: 99,
+                                              background: t.color,
+                                              flexShrink: 0,
+                                            }}
+                                          />
+                                          <span>{t.name}</span>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+
+                              <div>
+                                <div className="field-label" style={{ marginBottom: 6 }}>
+                                  <Lock size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
+                                  Mandatory people (hard MILP constraint)
+                                </div>
+                                <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 8px' }}>
+                                  Select named people who must be assigned to {c.name}:
+                                </p>
                               <div
                                 style={{
                                   maxHeight: 185,
@@ -1035,6 +1159,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   );
                                 })}
                               </div>
+                            </div>
                             </div>
                           </div>
                         </td>

@@ -110,6 +110,10 @@ class Customership(BaseModel):
     min_senior_share_override: float | None = Field(default=None, ge=0.0, le=1.0)
     max_senior_share_override: float | None = Field(default=None, ge=0.0, le=1.0)
     preferred_team_id: str | None = None
+    responsible_team_ids: list[str] = Field(
+        default_factory=list,
+        description="One or more delivery teams responsible for this customer",
+    )
     required_skills: list[str] = Field(default_factory=list)
     required_skill_weights: dict[str, float] = Field(default_factory=dict)
     mandatory_member_ids: list[str] = Field(
@@ -130,6 +134,19 @@ class Customership(BaseModel):
             and self.min_senior_share_override > self.max_senior_share_override
         ):
             self.max_senior_share_override = self.min_senior_share_override
+        # Synchronize multi-team responsible_team_ids with legacy single preferred_team_id
+        seen_teams: list[str] = []
+        for tid in self.responsible_team_ids:
+            cleaned = str(tid).strip()
+            if cleaned and cleaned not in seen_teams:
+                seen_teams.append(cleaned)
+        if not seen_teams and self.preferred_team_id:
+            cleaned_pref = str(self.preferred_team_id).strip()
+            if cleaned_pref:
+                seen_teams.append(cleaned_pref)
+        self.responsible_team_ids = seen_teams
+        self.preferred_team_id = seen_teams[0] if seen_teams else None
+
         # Keep required_skills and required_skill_weights synchronized (1.0 - 5.0 scale)
         if self.required_skill_weights:
             norm_req: dict[str, float] = {}
@@ -146,6 +163,12 @@ class Customership(BaseModel):
         elif self.required_skills:
             self.required_skill_weights = {s: 4.0 for s in self.required_skills}
         return self
+
+    def effective_team_ids(self) -> list[str]:
+        """Return ordered deduplicated responsible team IDs for this customer."""
+        if self.responsible_team_ids:
+            return list(self.responsible_team_ids)
+        return [self.preferred_team_id] if self.preferred_team_id else []
 
     def effective_factors(self) -> ComplexityFactors:
         return self.complexity_factors or ComplexityFactors.from_tier(self.complexity_tier)

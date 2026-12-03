@@ -1519,12 +1519,20 @@ export function solveRosterLocal(scen: ScenarioConfig, month = 1): RosterAssignm
 
   const custCov: Record<string, CustomershipCoverage> = {};
   for (const c of snap.active) {
+    const respIds = c.responsible_team_ids?.length
+      ? Array.from(new Set(c.responsible_team_ids.filter(Boolean)))
+      : c.preferred_team_id
+        ? [c.preferred_team_id]
+        : [];
+    const respNames = respIds.map((tid) => teamNames[tid]).filter(Boolean);
     custCov[c.id] = {
       customership_id: c.id,
       name: c.name,
       complexity_tier: c.complexity_tier,
-      preferred_team_id: c.preferred_team_id,
-      preferred_team_name: teamNames[c.preferred_team_id || ''] ?? 'Any Team',
+      preferred_team_id: respIds[0] ?? null,
+      preferred_team_name: respNames.length ? respNames.join(', ') : 'Any team',
+      responsible_team_ids: respIds,
+      responsible_team_names: respNames,
       senior_required: round(snap.perAccount[c.id].senior_hours, 1),
       senior_assigned: 0,
       regular_required: round(snap.perAccount[c.id].regular_hours, 1),
@@ -1559,7 +1567,8 @@ export function solveRosterLocal(scen: ScenarioConfig, month = 1): RosterAssignm
     if (hours <= 0.5) return;
     const st = personState[empId];
     const aff = weightedAffinity(st.emp, c);
-    const isCross = Boolean(c.preferred_team_id && st.emp.team_id && c.preferred_team_id !== st.emp.team_id);
+    const respIds = custCov[c.id].responsible_team_ids ?? [];
+    const isCross = Boolean(respIds.length > 0 && st.emp.team_id && !respIds.includes(st.emp.team_id));
     if (isCross) crossTeam++;
     const mh = hours * mRatio;
     st.bill += hours;
@@ -1616,11 +1625,12 @@ export function solveRosterLocal(scen: ScenarioConfig, month = 1): RosterAssignm
       let rem = remainingDem[c.id];
       const req = role === 'senior' ? snap.perAccount[c.id].senior_hours : snap.perAccount[c.id].regular_hours;
       const mRatio = role === 'senior' && req > 0 ? snap.perAccount[c.id].mentoring_hours / req : 0;
+      const respIds = custCov[c.id].responsible_team_ids ?? [];
       const scored = roleEmps
         .filter((e) => !personState[e.id].assignments.some((a) => a.customership_id === c.id))
         .map((e) => {
           const st = personState[e.id];
-          const sameTeam = c.preferred_team_id && e.team_id === c.preferred_team_id ? 0.35 : 0;
+          const sameTeam = respIds.length > 0 && e.team_id && respIds.includes(e.team_id) ? 0.35 : 0;
           const aff = weightedAffinity(e, c);
           const slotOk = st.assignments.length < e.max_concurrent_accounts ? 1 : 0;
           return { emp: e, score: slotOk * (aff + sameTeam + (st.rem > 10 ? 0.2 : 0)) };

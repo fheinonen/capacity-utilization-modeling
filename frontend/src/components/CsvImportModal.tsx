@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Briefcase, Download, Upload, Users, X } from 'lucide-react';
 import { api } from '../api/client';
-import type { ScenarioConfig } from '../types/models';
+import { getCustomerTeamIds, type ScenarioConfig } from '../types/models';
 
 export type CsvImportTab = 'customerships' | 'people';
 
@@ -23,10 +23,10 @@ const SAMPLE_PEOPLE_CSV = [
 ].join('\n');
 
 const SAMPLE_CUSTOMERSHIPS_CSV = [
-  'name (required),contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,preferred_team,required_skill_weights,mandatory_people',
-  'NordBank AWS Landing Zone,hybrid,monetary,48000,26000,165,22000,monetary,168,118,5,AWS & Multi-Cloud Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen',
+  'name (required),contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,responsible_teams,required_skill_weights,mandatory_people',
+  'NordBank AWS Landing Zone,hybrid,monetary,48000,26000,165,22000,monetary,168,118,5,AWS & Multi-Cloud Squad;Kubernetes & GCP Squad,AWS:5;Azure:2;Google Cloud:1;Kubernetes:4.5,Mikko Korhonen',
   'BalticGrid Multi-Region GKE,fixed_fee,monetary,39000,39000,285,,,162,114,4,Kubernetes & GCP Squad,AWS:3;Azure:2;Google Cloud:5;Kubernetes:5,Sami Virtanen',
-  'KoneFlow Azure AKS Platform,hybrid,hours,260,16500,120,140,hours,158,112,4,Kubernetes & GCP Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,',
+  'KoneFlow Azure AKS Platform,hybrid,hours,260,16500,120,140,hours,158,112,4,Kubernetes & GCP Squad;Azure Cloud Squad,AWS:2;Azure:4.5;Google Cloud:2;Kubernetes:5,',
   'Minimal Optional Account,,,25000,,,,,,,3,,,',
 ].join('\n');
 
@@ -96,7 +96,7 @@ export const CsvImportModal: React.FC<Props> = ({
       downloadCsvFile(`${scenario.id}_people.csv`, [header, ...rows].join('\n'));
     } else {
       const header =
-        'name,contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,preferred_team,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month,priority,active';
+        'name,contract_type,budget_type,monthly_budget,fixed_fee_revenue,fixed_fee_hours,tm_budget,tm_budget_type,senior_bill_rate,regular_bill_rate,complexity_tier,responsible_teams,required_skill_weights,mandatory_people,is_ongoing,start_month,end_month,priority,active';
       const rows = scenario.customerships.map((c) =>
         [
           c.name,
@@ -110,7 +110,9 @@ export const CsvImportModal: React.FC<Props> = ({
           c.senior_bill_rate ?? '',
           c.regular_bill_rate ?? '',
           c.complexity_tier,
-          teamNameById[c.preferred_team_id || ''] ?? '',
+          getCustomerTeamIds(c)
+            .map((tid) => teamNameById[tid] ?? tid)
+            .join(';'),
           Object.entries(c.required_skill_weights)
             .map(([k, v]) => `${k}:${v}`)
             .join(';'),
@@ -257,6 +259,7 @@ export const CsvImportModal: React.FC<Props> = ({
               <code>name*</code>, <code>contract_type</code> (default <code>{scenario.defaults?.default_contract_type ?? 'retainer'}</code>),{' '}
               <code>monthly_budget</code> (default <code>{scenario.defaults?.default_monthly_budget ?? 25000}</code>),{' '}
               <code>complexity_tier</code> (default <code>{scenario.defaults?.default_complexity_tier ?? 3}</code>),{' '}
+              <code>responsible_teams</code> (1+ teams, e.g. <code>Squad A;Squad B</code>),{' '}
               <code>senior_bill_rate</code>, <code>regular_bill_rate</code>
               <br />
               • <strong>Hybrid / fixed-fee:</strong> optional <code>fixed_fee_revenue</code>, <code>fixed_fee_hours</code>, <code>tm_budget</code>, <code>tm_budget_type</code> (<code>monetary</code>/<code>hours</code>). Leave rates blank to use global pool rates.

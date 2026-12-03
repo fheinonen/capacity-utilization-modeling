@@ -34,10 +34,18 @@ export interface Customership {
   min_senior_share_override?: number | null;
   max_senior_share_override?: number | null;
   preferred_team_id?: string | null;
+  responsible_team_ids?: string[];
   required_skills: string[];
   required_skill_weights: Record<string, number>;
   mandatory_member_ids: string[];
   active: boolean;
+}
+
+export function getCustomerTeamIds(c: Pick<Customership, 'responsible_team_ids' | 'preferred_team_id'>): string[] {
+  if (c.responsible_team_ids && c.responsible_team_ids.length > 0) {
+    return Array.from(new Set(c.responsible_team_ids.filter(Boolean)));
+  }
+  return c.preferred_team_id ? [c.preferred_team_id] : [];
 }
 
 export interface RolePoolConfig {
@@ -342,6 +350,8 @@ export interface CustomershipCoverage {
   complexity_tier: number;
   preferred_team_id?: string | null;
   preferred_team_name: string;
+  responsible_team_ids?: string[];
+  responsible_team_names?: string[];
   senior_required: number;
   senior_assigned: number;
   regular_required: number;
