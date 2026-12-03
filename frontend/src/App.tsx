@@ -5,10 +5,12 @@ import {
   BookOpen,
   Briefcase,
   Copy,
+  FilePlus2,
   FileSpreadsheet,
   FlaskConical,
   Save,
   Sliders,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
@@ -30,6 +32,77 @@ import type {
 } from './types/models';
 
 type TabKey = 'overview' | 'portfolio' | 'teams' | 'research' | 'whatif';
+
+function buildEmptyScenario(existingNames: string[], currency = 'EUR'): ScenarioConfig {
+  let idx = 1;
+  let name = 'New Capacity Plan';
+  const taken = new Set(existingNames.map((n) => n.toLowerCase()));
+  while (taken.has(name.toLowerCase())) {
+    idx += 1;
+    name = `New Capacity Plan ${idx}`;
+  }
+  return {
+    id: `scen-${Math.random().toString(36).slice(2, 10)}`,
+    name,
+    description: 'Blank capacity & utilization workspace',
+    currency,
+    horizon_months: 6,
+    calculation_mode: 'demand_driven',
+    workforce: {
+      senior: {
+        fte_count: 4,
+        monthly_fte_overrides: {},
+        nominal_hours_per_month: 160,
+        pto_holiday_pct: 0.12,
+        internal_admin_pct: 0.1,
+        target_utilization: 0.78,
+        max_utilization: 0.92,
+        bill_rate: 155,
+        cost_rate: 88,
+      },
+      regular: {
+        fte_count: 8,
+        monthly_fte_overrides: {},
+        nominal_hours_per_month: 160,
+        pto_holiday_pct: 0.12,
+        internal_admin_pct: 0.07,
+        target_utilization: 0.82,
+        max_utilization: 0.95,
+        bill_rate: 110,
+        cost_rate: 58,
+      },
+    },
+    teams: [],
+    customerships: [],
+    roster: [],
+    parameters: {
+      preset: 'balanced',
+      base_senior_share_tier1: 0.12,
+      max_senior_share_tier5: 0.66,
+      senior_complexity_exponent: 1.35,
+      regular_complexity_drag: 0.28,
+      mentoring_overhead_factor: 0.22,
+      context_switch_penalty: 0.075,
+      arrival_cv_squared: 0.85,
+      base_service_cv_squared: 0.5,
+      sla_wait_threshold_ratio: 0.35,
+      rework_amplification: 0.14,
+      mc_trials: 2000,
+      mc_portfolio_correlation: 0.3,
+      mc_base_volatility: 0.08,
+      mc_complexity_volatility: 0.24,
+      chance_constraint_confidence: 0.9,
+      random_seed: 42,
+      dro_wasserstein_radius: 0.12,
+      dro_covariance_inflation: 1.2,
+      dro_shortfall_penalty_mult: 2.2,
+      contractor_rate_multiplier: 1.45,
+      unserved_penalty_multiplier: 1.8,
+      senior_flex_band: 0.12,
+      pareto_grid_points: 28,
+    },
+  };
+}
 
 export function App() {
   const [summaries, setSummaries] = useState<ScenarioSummary[]>([]);
@@ -66,11 +139,18 @@ export function App() {
       try {
         const [list, meth] = await Promise.all([api.listScenarios(), api.getMethodology()]);
         if (!mounted) return;
-        setSummaries(list);
         setMethodology(meth);
         if (list.length > 0) {
+          setSummaries(list);
           const full = await api.getScenario(list[0].id);
           if (mounted) setScenario(full);
+        } else {
+          const created = await api.createScenario(buildEmptyScenario([]));
+          const refreshed = await api.listScenarios();
+          if (mounted) {
+            setSummaries(refreshed);
+            setScenario(created);
+          }
         }
       } catch (err: any) {
         if (mounted) setError(err.message || 'Failed to connect to backend API');
@@ -145,6 +225,24 @@ export function App() {
     }
   };
 
+  const handleNewEmpty = async () => {
+    try {
+      const draft = buildEmptyScenario(
+        summaries.map((s) => s.name),
+        scenario?.currency ?? 'EUR',
+      );
+      const created = await api.createScenario(draft);
+      const list = await api.listScenarios();
+      setSummaries(list);
+      setScenario(created);
+      setDirty(false);
+      setActiveTab('portfolio');
+      showToast(`Created empty scenario "${created.name}" — add accounts or Import CSV`);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   const handleClone = async () => {
     if (!scenario) return;
     try {
@@ -154,6 +252,34 @@ export function App() {
       setScenario(cloned);
       setDirty(false);
       showToast(`Cloned as "${cloned.name}"`);
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteScenario = async () => {
+    if (!scenario) return;
+    const ok = window.confirm(`Delete scenario "${scenario.name}"? This cannot be undone.`);
+    if (!ok) return;
+    const deletedName = scenario.name;
+    try {
+      await api.deleteScenario(scenario.id);
+      let list = await api.listScenarios();
+      if (list.length > 0) {
+        const next = await api.getScenario(list[0].id);
+        setSummaries(list);
+        setScenario(next);
+        setDirty(false);
+      } else {
+        // Never resurrect seed data when the user deletes the last scenario — open a fresh blank workspace
+        const created = await api.createScenario(buildEmptyScenario([], scenario.currency));
+        list = await api.listScenarios();
+        setSummaries(list);
+        setScenario(created);
+        setDirty(false);
+        setActiveTab('portfolio');
+      }
+      showToast(`Deleted "${deletedName}"`);
     } catch (err: any) {
       setError(err.message);
     }
@@ -249,13 +375,36 @@ export function App() {
           </select>
 
           <button
-            id="btn-export-excel"
-            className="btn btn-primary"
-            onClick={handleExportExcel}
-            disabled={exportingXlsx || !scenario}
-            title="Download live 5-sheet Excel workbook (.xlsx) with formulas"
+            id="btn-new-empty"
+            className="btn btn-dark"
+            onClick={handleNewEmpty}
+            title="Create a brand-new empty scenario with zero sample accounts or people"
           >
-            <FileSpreadsheet size={14} /> {exportingXlsx ? 'Exporting…' : 'Export Excel'}
+            <FilePlus2 size={14} /> New Empty
+          </button>
+
+          <button id="btn-clone-scenario" className="btn btn-dark" onClick={handleClone} disabled={!scenario} title="Clone current scenario">
+            <Copy size={14} /> Clone
+          </button>
+
+          <button
+            id="btn-delete-scenario"
+            className="btn btn-dark-danger"
+            onClick={handleDeleteScenario}
+            disabled={!scenario}
+            title="Delete current scenario (including sample/seed scenarios)"
+          >
+            <Trash2 size={14} /> Delete
+          </button>
+
+          <button
+            id="btn-import-csv"
+            className="btn btn-dark"
+            onClick={() => openImportModal(activeTab === 'teams' ? 'people' : 'customerships')}
+            disabled={!scenario}
+            title="Import People or Customerships from CSV"
+          >
+            <Upload size={14} /> Import CSV
           </button>
 
           <button
@@ -267,18 +416,14 @@ export function App() {
             <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
           </button>
 
-          <button id="btn-clone-scenario" className="btn btn-dark" onClick={handleClone} disabled={!scenario} title="Clone scenario">
-            <Copy size={14} /> Clone
-          </button>
-
           <button
-            id="btn-import-csv"
-            className="btn btn-dark"
-            onClick={() => openImportModal(activeTab === 'teams' ? 'people' : 'customerships')}
-            disabled={!scenario}
-            title="Import People or Customerships from CSV"
+            id="btn-export-excel"
+            className="btn btn-primary"
+            onClick={handleExportExcel}
+            disabled={exportingXlsx || !scenario}
+            title="Download live 5-sheet Excel workbook (.xlsx) with formulas"
           >
-            <Upload size={14} /> Import CSV
+            <FileSpreadsheet size={14} /> {exportingXlsx ? 'Exporting…' : 'Export Excel'}
           </button>
         </div>
       </header>

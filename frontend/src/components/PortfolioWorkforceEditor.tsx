@@ -138,6 +138,15 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ minWidth: 200, flex: '1 1 200px' }}>
+              <span className="field-label">Scenario Name</span>
+              <input
+                className="input"
+                value={scenario.name}
+                onChange={(e) => onChange({ ...scenario, name: e.target.value })}
+                placeholder="Scenario name..."
+              />
+            </div>
             <div>
               <span className="field-label">Currency</span>
               <select
@@ -314,6 +323,13 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               </tr>
             </thead>
             <tbody>
+              {scenario.customerships.length === 0 && (
+                <tr>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--ink-muted)' }}>
+                    No customers in this scenario yet. Click <strong>Add Account</strong> or <strong>Import CSV</strong> above to get started.
+                  </td>
+                </tr>
+              )}
               {scenario.customerships.map((c) => {
                 const isExp = expandedId === c.id;
                 const mandNames = c.mandatory_member_ids

@@ -300,6 +300,17 @@ h4 {
   background: hsla(0, 0%, 100%, 0.19);
 }
 
+.btn-dark-danger {
+  background: hsla(4, 65%, 52%, 0.16);
+  border-color: hsla(4, 70%, 60%, 0.35);
+  color: hsl(4, 90%, 84%);
+}
+
+.btn-dark-danger:hover:not(:disabled) {
+  background: hsla(4, 65%, 52%, 0.28);
+  color: #ffffff;
+}
+
 .btn-danger {
   color: var(--accent-red);
   border-color: hsla(4, 62%, 48%, 0.35);

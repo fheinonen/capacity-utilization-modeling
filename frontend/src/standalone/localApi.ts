@@ -31,9 +31,9 @@ const TEAM_PALETTE = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
 function loadAll(): ScenarioConfig[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
     // ignore storage errors on restricted file:// environments

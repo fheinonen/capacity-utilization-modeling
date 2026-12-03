@@ -1225,6 +1225,17 @@ export function runPareto(scen: ScenarioConfig): ModelSummaryMetrics {
   const ws = scen.workforce.senior, wr = scen.workforce.regular, params = scen.parameters;
   const baseSnaps = Array.from({ length: scen.horizon_months }, (_, i) => evaluateMonthBaseline(scen, i + 1));
   const activeAny = scen.customerships.filter((c) => c.active);
+  if (activeAny.length === 0) {
+    const empty = runDeterministic(scen);
+    return {
+      ...empty,
+      model_id: 'pareto',
+      model_name: 'Multi-Objective Pareto Optimum',
+      category: 'Multi-Criteria Decision Analysis',
+      tagline: 'Add customers to compute the Margin vs. SLA Risk Pareto frontier',
+      diagnostics: { frontier_points: [], knee_index: 0, knee_point: null },
+    };
+  }
   const nA = Math.max(1, activeAny.length);
   const uBar = activeAny.reduce((a, c) => a + normFactor(c.complexity_factors.scope_uncertainty), 0) / nA;
   const dBar = activeAny.reduce((a, c) => a + normFactor(c.complexity_factors.technical_difficulty), 0) / nA;

@@ -396,13 +396,13 @@ def solve_roster_assignment(scenario: ScenarioConfig, month: int = 1) -> RosterA
             integrality=integrality,
             bounds=Bounds(lb, ub),
             constraints=constraints,
-            options={"time_limit": 3.5},
+            options={"time_limit": 6.0},
         )
-        statuses.append("optimal" if res.success else f"status:{res.status}")
+        statuses.append("optimal" if res.success else (f"feasible:{res.status}" if res.x is not None else f"status:{res.status}"))
 
-        if res.success and res.x is not None:
+        if res.x is not None:
             sol = np.maximum(0.0, res.x)
-            total_obj += float(res.fun)
+            total_obj += float(res.fun) if res.fun is not None else 0.0
         else:
             sol = np.zeros(num_vars)
             for c_i in range(C):
