@@ -106,6 +106,24 @@ export interface ModelParameters {
   pareto_grid_points: number;
 }
 
+export interface ScenarioDefaults {
+  default_max_concurrent_accounts: number;
+  default_member_fte: number;
+  default_contract_type: ContractType;
+  default_monthly_budget: number;
+  default_complexity_tier: number;
+  default_skill_level: number;
+}
+
+export const DEFAULT_SCENARIO_DEFAULTS: ScenarioDefaults = {
+  default_max_concurrent_accounts: 3,
+  default_member_fte: 1.0,
+  default_contract_type: 'retainer',
+  default_monthly_budget: 25000,
+  default_complexity_tier: 3,
+  default_skill_level: 3.0,
+};
+
 export interface ScenarioConfig {
   id: string;
   name: string;
@@ -114,6 +132,7 @@ export interface ScenarioConfig {
   horizon_months: number;
   calculation_mode: CalculationMode;
   workforce: WorkforceConfig;
+  defaults?: ScenarioDefaults;
   teams: TeamConfig[];
   customerships: Customership[];
   roster: RosterMember[];

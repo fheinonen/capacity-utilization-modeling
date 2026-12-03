@@ -128,6 +128,35 @@ def test_full_api_lifecycle():
         assert hyb_cust["senior_bill_rate"] == 185.0
         assert hyb_cust["regular_bill_rate"] == 125.0
 
+        # Verify custom ScenarioDefaults persist and apply to blank CSV columns
+        clone_scen = client.get(f"/api/scenarios/{clone_id}").json()
+        clone_scen["defaults"]["default_max_concurrent_accounts"] = 2
+        clone_scen["defaults"]["default_member_fte"] = 0.8
+        clone_scen["defaults"]["default_contract_type"] = "hybrid"
+        clone_scen["defaults"]["default_monthly_budget"] = 33000.0
+        clone_scen["defaults"]["default_complexity_tier"] = 4
+        r_put = client.put(f"/api/scenarios/{clone_id}", json=clone_scen)
+        assert r_put.status_code == 200
+        assert r_put.json()["defaults"]["default_max_concurrent_accounts"] == 2
+
+        r_min_p = client.post(
+            f"/api/scenarios/{clone_id}/import/roster-csv?replace=true&sync_pools=false",
+            files={"file": ("min_p.csv", b"name\nBlank Defaults Engineer\n", "text/csv")},
+        )
+        assert r_min_p.status_code == 200
+        assert r_min_p.json()["roster"][0]["max_concurrent_accounts"] == 2
+        assert r_min_p.json()["roster"][0]["fte"] == 0.8
+
+        r_min_c = client.post(
+            f"/api/scenarios/{clone_id}/import/csv?replace=true",
+            files={"file": ("min_c.csv", b"name\nBlank Defaults Customer\n", "text/csv")},
+        )
+        assert r_min_c.status_code == 200
+        c0 = r_min_c.json()["customerships"][0]
+        assert c0["contract_type"] == "hybrid"
+        assert c0["monthly_budget"] == 33000.0
+        assert c0["complexity_tier"] == 4
+
         r_del = client.delete(f"/api/scenarios/{clone_id}")
         assert r_del.status_code == 200
 

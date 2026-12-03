@@ -325,6 +325,17 @@ class ModelParameters(BaseModel):
     pareto_grid_points: int = Field(default=28, ge=10, le=60)
 
 
+class ScenarioDefaults(BaseModel):
+    """User-configurable default values applied to newly added people/accounts and blank CSV fields."""
+
+    default_max_concurrent_accounts: int = Field(default=3, ge=1, le=10)
+    default_member_fte: float = Field(default=1.0, ge=0.2, le=1.0)
+    default_contract_type: ContractType = ContractType.RETAINER
+    default_monthly_budget: float = Field(default=25000.0, gt=0)
+    default_complexity_tier: int = Field(default=3, ge=1, le=5)
+    default_skill_level: float = Field(default=3.0, ge=1.0, le=5.0)
+
+
 class ScenarioConfig(BaseModel):
     """Complete scenario state persisted in SQLite and sent to engines."""
 
@@ -335,6 +346,7 @@ class ScenarioConfig(BaseModel):
     horizon_months: int = Field(default=6, ge=1, le=12)
     calculation_mode: CalculationMode = CalculationMode.DEMAND_DRIVEN
     workforce: WorkforceConfig = Field(default_factory=WorkforceConfig)
+    defaults: ScenarioDefaults = Field(default_factory=ScenarioDefaults)
     teams: list[TeamConfig] = Field(default_factory=list)
     customerships: list[Customership] = Field(default_factory=list)
     roster: list[RosterMember] = Field(default_factory=list)

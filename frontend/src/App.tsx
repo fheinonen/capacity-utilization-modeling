@@ -22,13 +22,14 @@ import { PortfolioWorkforceEditor } from './components/PortfolioWorkforceEditor'
 import { ResearchChartsView } from './components/ResearchChartsView';
 import { TeamsRosterView } from './components/TeamsRosterView';
 import { WhatIfSimulator } from './components/WhatIfSimulator';
-import type {
-  AlgorithmPreset,
-  CalculationMode,
-  ComparisonResponse,
-  MethodologyDoc,
-  ScenarioConfig,
-  ScenarioSummary,
+import {
+  DEFAULT_SCENARIO_DEFAULTS,
+  type AlgorithmPreset,
+  type CalculationMode,
+  type ComparisonResponse,
+  type MethodologyDoc,
+  type ScenarioConfig,
+  type ScenarioSummary,
 } from './types/models';
 
 type TabKey = 'overview' | 'portfolio' | 'teams' | 'research' | 'whatif';
@@ -72,6 +73,7 @@ function buildEmptyScenario(existingNames: string[], currency = 'EUR'): Scenario
         cost_rate: 58,
       },
     },
+    defaults: { ...DEFAULT_SCENARIO_DEFAULTS },
     teams: [],
     customerships: [],
     roster: [],

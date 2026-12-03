@@ -247,21 +247,22 @@ export const CsvImportModal: React.FC<Props> = ({
             <>
               <strong>Columns:</strong>{' '}
               <code className="mono">name*</code>, <code className="mono">role</code> (default <code>regular</code>),{' '}
-              <code className="mono">team</code>, <code className="mono">fte</code> (default <code>1.0</code>),{' '}
-              <code className="mono">max_concurrent_accounts</code> (default <code>3</code>)
+              <code className="mono">team</code>, <code className="mono">fte</code> (default <code>{scenario.defaults?.default_member_fte ?? 1.0}</code>),{' '}
+              <code className="mono">max_concurrent_accounts</code> (default <code>{scenario.defaults?.default_max_concurrent_accounts ?? 3}</code>)
               <br />
               • <strong>Skills (1–5)</strong>: add columns like <code>AWS, Azure, Google Cloud, Kubernetes</code> (leave blank if N/A) or use <code>skill_weights</code> (e.g. <code>AWS:5;Kubernetes:4</code>)
             </>
           ) : (
             <>
               <strong>Columns:</strong>{' '}
-              <code className="mono">name*</code>, <code className="mono">contract_type</code> (<code>retainer</code> / <code>tm_cap</code> / <code>fixed_fee</code> / <code>hybrid</code>),{' '}
-              <code className="mono">monthly_budget</code>, <code className="mono">complexity_tier</code> (<code>1–5</code>),{' '}
+              <code className="mono">name*</code>, <code className="mono">contract_type</code> (default <code>{scenario.defaults?.default_contract_type ?? 'retainer'}</code>),{' '}
+              <code className="mono">monthly_budget</code> (default <code>{scenario.defaults?.default_monthly_budget ?? 25000}</code>),{' '}
+              <code className="mono">complexity_tier</code> (default <code>{scenario.defaults?.default_complexity_tier ?? 3}</code>),{' '}
               <code className="mono">senior_bill_rate</code>, <code className="mono">regular_bill_rate</code>
               <br />
               • <strong>Hybrid / Fixed-Fee:</strong> optional <code className="mono">fixed_fee_revenue</code>, <code className="mono">fixed_fee_hours</code>, <code className="mono">tm_budget</code>, <code className="mono">tm_budget_type</code> (<code>monetary</code>/<code>hours</code>). Leave rates blank to use global pool rates.
               <br />
-              • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>3/5</code>). Import People first to match <code>mandatory_people</code> by name.
+              • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>{scenario.defaults?.default_skill_level ?? 3}/5</code>). Import People first to match <code>mandatory_people</code> by name.
             </>
           )}
         </div>

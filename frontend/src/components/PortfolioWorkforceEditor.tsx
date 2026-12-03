@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Lock, Plus, Trash2, Upload } from 'lucide-react';
-import type {
-  BudgetType,
-  ContractType,
-  Customership,
-  RolePoolConfig,
-  ScenarioConfig,
+import {
+  DEFAULT_SCENARIO_DEFAULTS,
+  type BudgetType,
+  type ContractType,
+  type Customership,
+  type RolePoolConfig,
+  type ScenarioConfig,
+  type ScenarioDefaults,
 } from '../types/models';
 import { NumericInput, OptionalNumericInput } from './NumericInput';
 
@@ -33,6 +35,25 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [newSkillKey, setNewSkillKey] = useState('');
   const [newSkillWeight, setNewSkillWeight] = useState(4);
+
+  const defs: ScenarioDefaults = { ...DEFAULT_SCENARIO_DEFAULTS, ...(scenario.defaults ?? {}) };
+
+  const updateDefaults = (patch: Partial<ScenarioDefaults>) => {
+    onChange({
+      ...scenario,
+      defaults: { ...defs, ...patch },
+    });
+  };
+
+  const applyMaxAccountsToAll = () => {
+    onChange({
+      ...scenario,
+      roster: scenario.roster.map((m) => ({
+        ...m,
+        max_concurrent_accounts: defs.default_max_concurrent_accounts,
+      })),
+    });
+  };
 
   const updateCustomership = (id: string, patch: Partial<Customership>) => {
     onChange({
@@ -74,15 +95,27 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
   };
 
   const addCustomership = () => {
+    const approxBlended = 0.4 * scenario.workforce.senior.bill_rate + 0.6 * scenario.workforce.regular.bill_rate;
+    const dSk = defs.default_skill_level;
+    const isHybrid = defs.default_contract_type === 'hybrid';
+    const isFixed = defs.default_contract_type === 'fixed_fee';
+    const ffRev = isHybrid ? Math.round((defs.default_monthly_budget * 0.55) / 500) * 500 : isFixed ? defs.default_monthly_budget : null;
+    const ffHrs = ffRev ? Math.max(10, Math.round(ffRev / approxBlended)) : null;
+    const tmBud = isHybrid ? Math.round((defs.default_monthly_budget * 0.45) / 500) * 500 : null;
+
     const fresh: Customership = {
       id: `cust-${Math.random().toString(36).slice(2, 8)}`,
       name: `New Cloud Account ${scenario.customerships.length + 1}`,
       segment: 'Cloud Platform',
       budget_type: 'monetary',
-      contract_type: 'retainer',
-      monthly_budget: 25000,
-      complexity_tier: 3,
-      complexity_factors: DEFAULT_FACTORS(3),
+      contract_type: defs.default_contract_type,
+      monthly_budget: defs.default_monthly_budget,
+      fixed_fee_revenue: ffRev,
+      fixed_fee_hours: ffHrs,
+      tm_budget: tmBud,
+      tm_budget_type: 'monetary',
+      complexity_tier: defs.default_complexity_tier,
+      complexity_factors: DEFAULT_FACTORS(defs.default_complexity_tier),
       is_ongoing: true,
       start_month: 1,
       end_month: scenario.horizon_months,
@@ -90,7 +123,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       priority: 2.5,
       preferred_team_id: scenario.teams[0]?.id ?? null,
       required_skills: ['AWS', 'Azure', 'Google Cloud', 'Kubernetes'],
-      required_skill_weights: { AWS: 4, Azure: 3, 'Google Cloud': 3, Kubernetes: 4 },
+      required_skill_weights: { AWS: dSk, Azure: dSk, 'Google Cloud': dSk, Kubernetes: dSk },
       mandatory_member_ids: [],
       active: true,
     };
@@ -282,6 +315,99 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               </div>
             );
           })}
+        </div>
+
+        {/* Scenario Defaults Strip */}
+        <div
+          style={{
+            marginTop: 14,
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 10,
+            padding: '12px 14px',
+            background: 'var(--bg-canvas)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            <div>
+              <div className="field-label" style={{ marginBottom: 1 }}>
+                Default Values for New Entries &amp; Blank CSV Columns
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                Applied automatically when clicking Add Account, Add Person, or importing CSVs with blank optional cells
+              </div>
+            </div>
+            {scenario.roster.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={applyMaxAccountsToAll}
+                title="Update max concurrent accounts for all existing people in this scenario"
+              >
+                Apply Max Accts ({defs.default_max_concurrent_accounts}) to All People
+              </button>
+            )}
+          </div>
+          <div className="form-grid">
+            <div>
+              <label className="field-label">Max Accounts / Person</label>
+              <NumericInput
+                min={1}
+                max={10}
+                integer
+                value={defs.default_max_concurrent_accounts}
+                onChange={(val) => updateDefaults({ default_max_concurrent_accounts: val })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Default Person FTE</label>
+              <NumericInput
+                min={0.2}
+                max={1.0}
+                value={defs.default_member_fte}
+                onChange={(val) => updateDefaults({ default_member_fte: val })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Default Contract Type</label>
+              <select
+                className="select"
+                value={defs.default_contract_type}
+                onChange={(e) => updateDefaults({ default_contract_type: e.target.value as ContractType })}
+              >
+                <option value="retainer">{CONTRACT_LABELS.retainer}</option>
+                <option value="tm_cap">{CONTRACT_LABELS.tm_cap}</option>
+                <option value="fixed_fee">{CONTRACT_LABELS.fixed_fee}</option>
+                <option value="hybrid">{CONTRACT_LABELS.hybrid}</option>
+              </select>
+            </div>
+            <div>
+              <label className="field-label">Default Budget ({scenario.currency}/mo)</label>
+              <NumericInput
+                min={1}
+                value={defs.default_monthly_budget}
+                onChange={(val) => updateDefaults({ default_monthly_budget: val })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Default Complexity (1–5)</label>
+              <NumericInput
+                min={1}
+                max={5}
+                integer
+                value={defs.default_complexity_tier}
+                onChange={(val) => updateDefaults({ default_complexity_tier: val })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Default Skill Level (1–5)</label>
+              <NumericInput
+                min={1}
+                max={5}
+                value={defs.default_skill_level}
+                onChange={(val) => updateDefaults({ default_skill_level: val })}
+              />
+            </div>
+          </div>
         </div>
       </section>
 

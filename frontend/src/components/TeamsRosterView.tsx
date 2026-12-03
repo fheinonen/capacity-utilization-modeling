@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Lock, Plus, Scale, Trash2, Upload, Users } from 'lucide-react';
 import { api } from '../api/client';
-import type {
-  RoleTier,
-  RosterAssignmentResponse,
-  RosterMember,
-  ScenarioConfig,
-  TeamBalanceResponse,
-  TeamConfig,
+import {
+  DEFAULT_SCENARIO_DEFAULTS,
+  type RoleTier,
+  type RosterAssignmentResponse,
+  type RosterMember,
+  type ScenarioConfig,
+  type TeamBalanceResponse,
+  type TeamConfig,
 } from '../types/models';
 import { fmtNum, fmtPct, utilColor } from './FormatUtils';
 import { NumericInput } from './NumericInput';
@@ -30,6 +31,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillScore, setNewSkillScore] = useState(4);
+
+  const defs = { ...DEFAULT_SCENARIO_DEFAULTS, ...(scenario.defaults ?? {}) };
 
   const runRosterOptimizer = async () => {
     setLoadingRoster(true);
@@ -100,15 +103,16 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
   };
 
   const addMember = () => {
+    const dSk = defs.default_skill_level;
     const fresh: RosterMember = {
       id: `emp-${Math.random().toString(36).slice(2, 8)}`,
       name: `Cloud Engineer ${scenario.roster.length + 1}`,
       role: 'regular',
       team_id: scenario.teams[0]?.id ?? null,
-      fte: 1.0,
+      fte: defs.default_member_fte,
       skills: ['AWS', 'Azure', 'Google Cloud', 'Kubernetes'],
-      skill_weights: { AWS: 4, Azure: 3, 'Google Cloud': 3, Kubernetes: 4 },
-      max_concurrent_accounts: 3,
+      skill_weights: { AWS: dSk, Azure: dSk, 'Google Cloud': dSk, Kubernetes: dSk },
+      max_concurrent_accounts: defs.default_max_concurrent_accounts,
       active: true,
     };
     onChange({ ...scenario, roster: [...scenario.roster, fresh] });
@@ -442,7 +446,41 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
               Edit each person&apos;s team, role, FTE, max concurrent accounts, and 1–5 skill ratings
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-secondary)' }}>
+              <span>Default Max Accts:</span>
+              <NumericInput
+                min={1}
+                max={10}
+                integer
+                style={{ width: 52, height: 28, padding: '0 6px' }}
+                value={defs.default_max_concurrent_accounts}
+                onChange={(val) =>
+                  onChange({
+                    ...scenario,
+                    defaults: { ...defs, default_max_concurrent_accounts: val },
+                  })
+                }
+              />
+              {scenario.roster.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    onChange({
+                      ...scenario,
+                      roster: scenario.roster.map((m) => ({
+                        ...m,
+                        max_concurrent_accounts: defs.default_max_concurrent_accounts,
+                      })),
+                    });
+                    onToast(`Set Max Accounts = ${defs.default_max_concurrent_accounts} for all ${scenario.roster.length} people`);
+                  }}
+                >
+                  Apply to All
+                </button>
+              )}
+            </div>
             {onOpenImport && (
               <button className="btn btn-sm" onClick={onOpenImport}>
                 <Upload size={13} /> Import People CSV
@@ -470,6 +508,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
               </tr>
             </thead>
             <tbody>
+              {scenario.roster.length === 0 && (
+                <tr>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--ink-muted)' }}>
+                    No people in this scenario yet. Click <strong>Add Person</strong> or <strong>Import People CSV</strong> above to get started.
+                  </td>
+                </tr>
+              )}
               {scenario.roster.map((emp) => {
                 const load = rosterResult?.members.find((m) => m.member_id === emp.id);
                 const isEditing = editingMemberId === emp.id;

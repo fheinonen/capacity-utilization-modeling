@@ -445,12 +445,26 @@ async def import_roster_csv(
         team_raw = row.get("team") or row.get("team_id") or row.get("squad") or ""
         team_id = _resolve_or_create_team(scen, team_raw)
 
-        fte_val = _parse_float(row.get("fte") or "1.0", 1.0)
+        defs = scen.defaults
+        fte_val = _parse_float(row.get("fte") or "", defs.default_member_fte)
         if fte_val > 1.0:
             fte_val = fte_val / 100.0
         fte_val = max(0.2, min(1.0, fte_val))
 
-        max_accts = max(1, min(10, int(round(_parse_float(row.get("max_concurrent_accounts") or row.get("max_accounts") or "3", 3.0)))))
+        max_accts = max(
+            1,
+            min(
+                10,
+                int(
+                    round(
+                        _parse_float(
+                            row.get("max_concurrent_accounts") or row.get("max_accounts") or "",
+                            float(defs.default_max_concurrent_accounts),
+                        )
+                    )
+                ),
+            ),
+        )
         skills_raw = row.get("skill_weights") or row.get("skills") or ""
         sw = _parse_skill_weights(skills_raw)
 
@@ -526,13 +540,27 @@ async def import_customerships_csv(
     delim = _detect_csv_delimiter(text)
     reader = csv.DictReader(io.StringIO(text), delimiter=delim)
 
+    defs = scen.defaults
     imported: list[Customership] = []
     for raw_row in reader:
         row = _norm_row(raw_row)
         name = row.get("name") or row.get("customership") or row.get("customer") or row.get("account") or ""
         if not name:
             continue
-        tier = max(1, min(5, int(round(_parse_float(row.get("complexity_tier") or row.get("complexity") or "3", 3.0)))))
+        tier = max(
+            1,
+            min(
+                5,
+                int(
+                    round(
+                        _parse_float(
+                            row.get("complexity_tier") or row.get("complexity") or "",
+                            float(defs.default_complexity_tier),
+                        )
+                    )
+                ),
+            ),
+        )
         factors = ComplexityFactors(
             technical_difficulty=max(1.0, min(5.0, _parse_float(row.get("technical_difficulty") or "", float(tier)))),
             scope_uncertainty=max(1.0, min(5.0, _parse_float(row.get("scope_uncertainty") or "", float(tier)))),
@@ -565,9 +593,9 @@ async def import_customerships_csv(
         elif ff_rev is not None:
             contract_type = ContractType.FIXED_FEE
         else:
-            contract_type = ContractType.RETAINER
+            contract_type = defs.default_contract_type
 
-        fallback_budget = (ff_rev or 0.0) + (tm_bud or 0.0) if (ff_rev or tm_bud) else 20000.0
+        fallback_budget = (ff_rev or 0.0) + (tm_bud or 0.0) if (ff_rev or tm_bud) else defs.default_monthly_budget
         budget_val = max(1.0, _parse_float(row.get("monthly_budget") or row.get("budget") or "", fallback_budget))
 
         pref_team_raw = row.get("preferred_team_id") or row.get("preferred_team") or row.get("team") or ""
@@ -575,11 +603,12 @@ async def import_customerships_csv(
         mand_raw = row.get("mandatory_member_ids") or row.get("mandatory_people") or row.get("mandatory") or ""
         mand_ids = _resolve_mandatory_members(scen, mand_raw)
         skills_raw = row.get("required_skill_weights") or row.get("skills") or ""
+        d_sk = defs.default_skill_level
         parsed_skills = _parse_skill_weights(skills_raw) or {
-            "AWS": 3.0,
-            "Azure": 3.0,
-            "Google Cloud": 3.0,
-            "Kubernetes": 3.0,
+            "AWS": d_sk,
+            "Azure": d_sk,
+            "Google Cloud": d_sk,
+            "Kubernetes": d_sk,
         }
 
         imported.append(

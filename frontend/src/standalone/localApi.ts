@@ -241,10 +241,21 @@ export const localApi = {
       const roleRaw = (row.role || row.seniority || 'regular').toLowerCase();
       const role: RoleTier = /^(sen|sr|lead|prin)/.test(roleRaw) ? 'senior' : 'regular';
       const teamId = resolveOrCreateTeam(scen, row.team || row.team_id || row.squad || '');
-      let fte = parseNum(row.fte || '1', 1);
+      const defs = scen.defaults ?? {
+        default_max_concurrent_accounts: 3,
+        default_member_fte: 1.0,
+        default_contract_type: 'retainer' as ContractType,
+        default_monthly_budget: 25000,
+        default_complexity_tier: 3,
+        default_skill_level: 3.0,
+      };
+      let fte = parseNum(row.fte || '', defs.default_member_fte);
       if (fte > 1) fte /= 100;
       fte = Math.max(0.2, Math.min(1, Math.round(fte * 100) / 100));
-      const maxAccts = Math.max(1, Math.min(10, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '3', 3))));
+      const maxAccts = Math.max(
+        1,
+        Math.min(10, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '', defs.default_max_concurrent_accounts))),
+      );
       const sw = parseSkillWeights(row.skill_weights || row.skills || '');
       // Wide Skill Matrix columns (any extra numeric 1-5 column becomes a skill!)
       rawHeaders.forEach((origKey, idx) => {
@@ -284,6 +295,14 @@ export const localApi = {
 
   importCustomershipsCsv: async (id: string, file: File, replace = false): Promise<ScenarioConfig> => {
     const scen = await localApi.getScenario(id);
+    const defs = scen.defaults ?? {
+      default_max_concurrent_accounts: 3,
+      default_member_fte: 1.0,
+      default_contract_type: 'retainer' as ContractType,
+      default_monthly_budget: 25000,
+      default_complexity_tier: 3,
+      default_skill_level: 3.0,
+    };
     const text = await file.text();
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV must include header row and at least one customership');
@@ -299,11 +318,12 @@ export const localApi = {
       headers.forEach((h, idx) => (row[h] = (vals[idx] ?? '').trim()));
       const name = row.name || row.customership || row.customer || row.account || '';
       if (!name) continue;
-      const tier = Math.max(1, Math.min(5, Math.round(parseNum(row.complexity_tier || row.complexity || '3', 3))));
+      const tier = Math.max(1, Math.min(5, Math.round(parseNum(row.complexity_tier || row.complexity || '', defs.default_complexity_tier))));
       const parsedSw = parseSkillWeights(row.required_skill_weights || row.skills || '');
+      const dSk = defs.default_skill_level;
       const sw = Object.keys(parsedSw).length
         ? parsedSw
-        : { AWS: 3, Azure: 3, 'Google Cloud': 3, Kubernetes: 3 };
+        : { AWS: dSk, Azure: dSk, 'Google Cloud': dSk, Kubernetes: dSk };
       const teamId = resolveOrCreateTeam(scen, row.preferred_team_id || row.preferred_team || row.team || '');
       const mand = resolveMandatoryMembers(scen, row.mandatory_member_ids || row.mandatory_people || row.mandatory || '');
       const bTypeRaw = (row.budget_type || 'monetary').toLowerCase();
@@ -331,9 +351,9 @@ export const localApi = {
           ? 'hybrid'
           : ffRev != null
             ? 'fixed_fee'
-            : 'retainer') as ContractType;
+            : defs.default_contract_type) as ContractType;
 
-      const fallbackBudget = ffRev || tmBud ? (ffRev ?? 0) + (tmBud ?? 0) : 20000;
+      const fallbackBudget = ffRev || tmBud ? (ffRev ?? 0) + (tmBud ?? 0) : defs.default_monthly_budget;
 
       imported.push({
         id: row.id || `cust-${Math.random().toString(36).slice(2, 8)}`,
