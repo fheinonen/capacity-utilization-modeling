@@ -20,7 +20,7 @@ interface Props {
   onOpenImport?: () => void;
 }
 
-const TEAM_COLORS = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
+const TEAM_COLORS = ['#1B4D7E', '#2F6690', '#A85C14', '#1E6F50', '#B4342D'];
 
 export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, onOpenImport }) => {
   const [month, setMonth] = useState(Math.min(3, scenario.horizon_months));
@@ -146,8 +146,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
         <div className="panel-header">
           <div>
             <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Users size={17} color="var(--accent-teal)" />
-              Delivery Teams &amp; Weighted Skill Balance
+              <Users size={17} color="var(--accent-primary)" />
+              Delivery teams and weighted skill balance
             </h2>
             <p className="panel-subtitle">
               Track each squad&apos;s Senior/Regular ratio, weighted competency profile, skill gaps, and run the HiGHS MILP rebalancer
@@ -155,10 +155,10 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn" onClick={addTeam}>
-              <Plus size={14} /> Add Team
+              <Plus size={14} /> Add team
             </button>
             <button className="btn btn-primary" onClick={runTeamBalancer} disabled={loadingBalance}>
-              <Scale size={14} /> {loadingBalance ? 'Balancing…' : 'Auto-Balance Teams (MILP)'}
+              <Scale size={14} /> {loadingBalance ? 'Balancing…' : 'Auto-balance teams (MILP)'}
             </button>
           </div>
         </div>
@@ -168,9 +168,9 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
             style={{
               marginBottom: 16,
               padding: '12px 14px',
-              borderRadius: 8,
-              background: 'var(--accent-teal-soft)',
-              border: '1px solid hsla(178, 74%, 25%, 0.25)',
+              borderRadius: 'var(--radius-control)',
+              background: 'var(--accent-primary-soft)',
+              borderLeft: '3px solid var(--accent-primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -179,12 +179,12 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
             }}
           >
             <div>
-              <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--accent-teal)' }}>
-                MILP Balanced Team Proposal Ready ({balancePreview.solver_status})
+              <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--accent-primary)' }}>
+                MILP balanced team proposal ready ({balancePreview.solver_status})
               </div>
               <div style={{ fontSize: 12.5, color: 'var(--ink-primary)', marginTop: 2 }}>
-                Avg Team Balance Score: <strong className="mono">{balancePreview.before_avg_balance_score}</strong> →{' '}
-                <strong className="mono" style={{ color: 'var(--accent-green)' }}>
+                Avg team balance score improves from <strong className="tnum">{balancePreview.before_avg_balance_score}</strong> to{' '}
+                <strong className="tnum" style={{ color: 'var(--accent-green)' }}>
                   {balancePreview.after_avg_balance_score} / 100
                 </strong>{' '}
                 (optimizing weighted skill coverage, target Senior ratio, and mandatory customer affinity)
@@ -195,7 +195,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 Dismiss
               </button>
               <button className="btn btn-primary btn-sm" onClick={applyTeamBalance}>
-                <Check size={13} /> Apply Team Rebalance
+                <Check size={13} /> Apply rebalance
               </button>
             </div>
           </div>
@@ -212,9 +212,10 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 key={team.id}
                 style={{
                   border: '1px solid var(--border-subtle)',
-                  borderRadius: 10,
+                  borderTop: `2px solid ${team.color}`,
+                  borderRadius: 'var(--radius-sheet)',
                   padding: 14,
-                  background: 'var(--bg-canvas)',
+                  background: 'var(--bg-surface)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 10,
@@ -224,8 +225,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 150px', minWidth: 0 }}>
                     <span
                       style={{
-                        width: 10,
-                        height: 10,
+                        width: 9,
+                        height: 9,
                         borderRadius: 99,
                         background: team.color,
                         flexShrink: 0,
@@ -254,7 +255,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12, color: 'var(--ink-secondary)' }}>
                   <span>
                     Staff:{' '}
-                    <strong className="mono">
+                    <strong className="tnum">
                       {summary?.senior_fte ?? 0} S / {summary?.regular_fte ?? 0} R
                     </strong>{' '}
                     ({fmtPct(summary?.actual_senior_ratio ?? 0, 0)} Senior)
@@ -277,13 +278,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                   <>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11.5 }}>
                       <span className="badge badge-neutral">
-                        Seniority: {fmtNum(summary.seniority_balance_score, 0)}
+                        Seniority {fmtNum(summary.seniority_balance_score, 0)}
                       </span>
                       <span className="badge badge-neutral">
-                        Skills: {fmtNum(summary.skill_balance_score, 0)}
+                        Skills {fmtNum(summary.skill_balance_score, 0)}
                       </span>
                       <span className="badge badge-teal">
-                        Eff Load: {fmtPct(summary.utilization.effective_cognitive, 0)}
+                        Eff load {fmtPct(summary.utilization.effective_cognitive, 0)}
                       </span>
                     </div>
 
@@ -293,7 +294,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                         const gap = summary.skill_gaps[sk] ?? 0;
                         return (
                           <div key={sk} className="util-row" style={{ gridTemplateColumns: '86px 1fr 44px' }}>
-                            <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>{sk}</span>
+                            <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{sk}</span>
                             <div className="util-track">
                               <div
                                 className="util-fill"
@@ -303,7 +304,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 }}
                               />
                             </div>
-                            <span className="mono" style={{ textAlign: 'right', fontSize: 11 }}>
+                            <span className="tnum" style={{ textAlign: 'right', fontSize: 11.5 }}>
                               {(val * 100).toFixed(0)}%
                             </span>
                           </div>
@@ -326,13 +327,13 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Monthly Account Assignments (Auto-Optimized)</h2>
+            <h2 className="panel-title">Monthly account assignments (auto-optimized)</h2>
             <p className="panel-subtitle">
-              Automatically assigns Senior &amp; Regular hours honoring mandatory people pins, cloud skill weights, and squad affinity
+              Assigns Senior and Regular hours honoring mandatory people pins, cloud skill weights, and squad affinity
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
               Month:
               <select
                 className="select"
@@ -355,28 +356,28 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
 
         {rosterResult && (
           <>
-            <div className="kpi-grid" style={{ marginBottom: 16 }}>
+            <div className="kpi-grid" style={{ marginBottom: 18 }}>
               <div className="kpi-card">
-                <div className="kpi-label">Mandatory Staff Constraints</div>
+                <div className="kpi-label">Mandatory staff constraints</div>
                 <div className="kpi-value" style={{ color: rosterResult.mandatory_constraints_met === rosterResult.mandatory_constraints_total ? 'var(--accent-green)' : 'var(--accent-red)' }}>
                   {rosterResult.mandatory_constraints_met} / {rosterResult.mandatory_constraints_total}
                 </div>
                 <div className="kpi-sub">Selected customer-specific people pinned</div>
               </div>
               <div className="kpi-card">
-                <div className="kpi-label">Weighted Skill Coverage</div>
-                <div className="kpi-value" style={{ color: 'var(--accent-teal)' }}>
+                <div className="kpi-label">Weighted skill coverage</div>
+                <div className="kpi-value" style={{ color: 'var(--accent-primary)' }}>
                   {fmtPct(rosterResult.avg_skill_coverage)}
                 </div>
                 <div className="kpi-sub">Hour-weighted proficiency across active accounts</div>
               </div>
               <div className="kpi-card">
-                <div className="kpi-label">Context-Switch Overhead</div>
+                <div className="kpi-label">Context-switch overhead</div>
                 <div className="kpi-value">{fmtNum(rosterResult.total_context_switch_hours, 1)}h</div>
                 <div className="kpi-sub">Cross-team assignments: {rosterResult.cross_team_assignments}</div>
               </div>
               <div className="kpi-card">
-                <div className="kpi-label">Unassigned Shortfall</div>
+                <div className="kpi-label">Unassigned shortfall</div>
                 <div className="kpi-value" style={{ color: rosterResult.unassigned_hours > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}>
                   {fmtNum(rosterResult.unassigned_hours, 1)}h
                 </div>
@@ -385,17 +386,17 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
             </div>
 
             {/* Customership Coverage Table with Mandatory Chips */}
-            <h3 style={{ fontSize: 13.5, marginBottom: 8 }}>Customership Staffing Coverage (Month M{rosterResult.month})</h3>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>Customer staffing coverage (Month M{rosterResult.month})</h3>
             <div className="table-wrap" style={{ marginBottom: 20 }}>
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Customership</th>
-                    <th>Preferred Team</th>
-                    <th className="num">Senior (Asgn / Req)</th>
-                    <th className="num">Regular (Asgn / Req)</th>
-                    <th className="num">Skill Match</th>
-                    <th>Assigned Named People</th>
+                    <th>Customer</th>
+                    <th>Preferred team</th>
+                    <th className="num">Senior (asgn / req)</th>
+                    <th className="num">Regular (asgn / req)</th>
+                    <th className="num">Skill match</th>
+                    <th>Assigned named people</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -422,7 +423,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                             <span
                               key={`${cov.customership_id}-${st.member_id}`}
                               className={st.is_mandatory ? 'mandatory-chip' : 'skill-chip'}
-                              title={`Team: ${st.team_name} · Skill affinity: ${(st.skill_affinity * 100).toFixed(0)}%`}
+                              title={`Team: ${st.team_name}, skill affinity: ${(st.skill_affinity * 100).toFixed(0)}%`}
                             >
                               {st.is_mandatory && <Lock size={10} />}
                               {st.name.split(' ')[0]} ({st.role === 'senior' ? 'S' : 'R'}: {st.hours}h)
@@ -439,16 +440,16 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
         )}
 
         {/* Section 3: Editable Roster & Person Skill Weighting */}
-        <div className="panel-header" style={{ marginTop: 8 }}>
+        <div className="panel-header sub-region" style={{ marginTop: 8 }}>
           <div>
-            <h3 className="panel-title">Named Team Roster &amp; Person Skill Weighting</h3>
+            <h3 className="panel-title">Named team roster and skill weighting</h3>
             <p className="panel-subtitle">
               Edit each person&apos;s team, role, FTE, max concurrent accounts, and 1–5 skill ratings
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--ink-secondary)' }}>
-              <span>Default Max Accts:</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-secondary)' }}>
+              <span>Default max accounts:</span>
               <NumericInput
                 min={1}
                 max={10}
@@ -474,20 +475,20 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                         max_concurrent_accounts: defs.default_max_concurrent_accounts,
                       })),
                     });
-                    onToast(`Set Max Accounts = ${defs.default_max_concurrent_accounts} for all ${scenario.roster.length} people`);
+                    onToast(`Set max accounts = ${defs.default_max_concurrent_accounts} for all ${scenario.roster.length} people`);
                   }}
                 >
-                  Apply to All
+                  Apply to all
                 </button>
               )}
             </div>
             {onOpenImport && (
               <button className="btn btn-sm" onClick={onOpenImport}>
-                <Upload size={13} /> Import People CSV
+                <Upload size={13} /> Import people CSV
               </button>
             )}
-            <button className="btn btn-sm" onClick={addMember}>
-              <Plus size={13} /> Add Person
+            <button className="btn btn-sm btn-primary" onClick={addMember}>
+              <Plus size={13} /> Add person
             </button>
           </div>
         </div>
@@ -500,10 +501,10 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                 <th>Role</th>
                 <th>Team</th>
                 <th className="num">FTE</th>
-                <th className="num">Max Accts</th>
-                <th>Weighted Skills (1–5)</th>
-                <th className="num">Net / Eff Load</th>
-                <th>Assigned Accounts (M{month})</th>
+                <th className="num">Max accounts</th>
+                <th>Weighted skills (1–5)</th>
+                <th className="num">Net / eff load</th>
+                <th>Assigned accounts (M{month})</th>
                 <th></th>
               </tr>
             </thead>
@@ -511,7 +512,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
               {scenario.roster.length === 0 && (
                 <tr>
                   <td colSpan={9} style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--ink-muted)' }}>
-                    No people in this scenario yet. Click <strong>Add Person</strong> or <strong>Import People CSV</strong> above to get started.
+                    No people in this scenario yet. Select <strong>Add person</strong> or <strong>Import people CSV</strong> above to get started.
                   </td>
                 </tr>
               )}
@@ -574,15 +575,15 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                           {Object.entries(emp.skill_weights).map(([sk, w]) => (
                             <span key={sk} className="skill-chip">
-                              {sk} <strong className="mono">{w}/5</strong>
+                              {sk} <strong className="tnum">{w}/5</strong>
                             </span>
                           ))}
                           <button
                             className="btn btn-sm"
-                            style={{ padding: '2px 7px', fontSize: 11 }}
+                            style={{ padding: '2px 7px', fontSize: 11.5 }}
                             onClick={() => setEditingMemberId(isEditing ? null : emp.id)}
                           >
-                            {isEditing ? 'Done' : 'Edit Weights'}
+                            {isEditing ? 'Done' : 'Edit weights'}
                           </button>
                         </div>
                       </td>
@@ -631,7 +632,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                 <div className="slider-label">
                                   <span>{sk}</span>
                                   <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                    <strong className="mono">{w}/5</strong>
+                                    <strong className="tnum">{w}/5</strong>
                                     <button
                                       className="btn btn-sm"
                                       style={{ padding: '0 5px', fontSize: 11 }}
@@ -650,7 +651,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                   min="1"
                                   max="5"
                                   step="0.5"
-                                  style={{ width: '100%', accentColor: 'var(--accent-teal)' }}
+                                  style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
                                   value={w}
                                   onChange={(e) => {
                                     const nw = { ...emp.skill_weights, [sk]: Number(e.target.value) };
@@ -684,7 +685,7 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                                   setNewSkillName('');
                                 }}
                               >
-                                Add Skill
+                                Add skill
                               </button>
                             </div>
                           </div>

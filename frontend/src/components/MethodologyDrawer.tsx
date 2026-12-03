@@ -35,14 +35,14 @@ export const MethodologyDrawer: React.FC<Props> = ({
         <div className="drawer-header">
           <div>
             <h2 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BookOpen size={17} color="var(--accent-teal)" />
-              Model Parameters &amp; Research Methodology
+              <BookOpen size={17} color="var(--accent-primary)" />
+              Model parameters and research methodology
             </h2>
-            <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '2px 0 0' }}>
+            <p style={{ fontSize: 12.5, color: 'var(--ink-secondary)', margin: '2px 0 0' }}>
               Tune mathematical parameters directly or apply research-calibrated presets
             </p>
           </div>
-          <button className="btn btn-sm" onClick={onClose}>
+          <button className="btn btn-sm" onClick={onClose} aria-label="Close">
             <X size={15} />
           </button>
         </div>
@@ -50,7 +50,7 @@ export const MethodologyDrawer: React.FC<Props> = ({
         <div className="drawer-body">
           {/* Preset Picker */}
           <div>
-            <span className="field-label">Research Calibration Preset</span>
+            <span className="field-label">Research calibration preset</span>
             <div className="segmented" style={{ width: '100%' }}>
               {(['conservative', 'balanced', 'aggressive'] as AlgorithmPreset[]).map((p) => (
                 <button
@@ -67,22 +67,19 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
           {/* Tunable Mathematical Parameters */}
           <div
+            className="sub-region"
             style={{
-              background: 'var(--bg-canvas)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 10,
-              padding: 14,
               display: 'flex',
               flexDirection: 'column',
               gap: 12,
             }}
           >
-            <h3 style={{ fontSize: 13.5 }}>Live Algorithmic Parameters</h3>
+            <h3 style={{ fontSize: 14 }}>Live algorithmic parameters</h3>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Brooks&apos; Law Mentoring Factor (Senior h / Regular h)</span>
-                <strong className="mono">{(parameters.mentoring_overhead_factor * 100).toFixed(0)}%</strong>
+                <span>Brooks&apos; Law mentoring factor (Senior h / Regular h)</span>
+                <strong className="tnum">{(parameters.mentoring_overhead_factor * 100).toFixed(0)}%</strong>
               </div>
               <input
                 type="range"
@@ -96,8 +93,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Weinberg Context-Switch Penalty (per extra account)</span>
-                <strong className="mono">{(parameters.context_switch_penalty * 100).toFixed(1)}%</strong>
+                <span>Weinberg context-switch penalty (per extra account)</span>
+                <strong className="tnum">{(parameters.context_switch_penalty * 100).toFixed(1)}%</strong>
               </div>
               <input
                 type="range"
@@ -111,8 +108,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Tier 5 Max Senior Share</span>
-                <strong className="mono">{Math.round(parameters.max_senior_share_tier5 * 100)}%</strong>
+                <span>Tier 5 max Senior share</span>
+                <strong className="tnum">{Math.round(parameters.max_senior_share_tier5 * 100)}%</strong>
               </div>
               <input
                 type="range"
@@ -126,8 +123,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Kingman Arrival Variability (c_a²)</span>
-                <strong className="mono">{parameters.arrival_cv_squared.toFixed(2)}</strong>
+                <span>Kingman arrival variability (c_a²)</span>
+                <strong className="tnum">{parameters.arrival_cv_squared.toFixed(2)}</strong>
               </div>
               <input
                 type="range"
@@ -141,8 +138,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Monte Carlo Portfolio Correlation (ρ)</span>
-                <strong className="mono">{parameters.mc_portfolio_correlation.toFixed(2)}</strong>
+                <span>Monte Carlo portfolio correlation (ρ)</span>
+                <strong className="tnum">{parameters.mc_portfolio_correlation.toFixed(2)}</strong>
               </div>
               <input
                 type="range"
@@ -156,8 +153,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Chance-Constraint Confidence Level (1 − α)</span>
-                <strong className="mono">P{Math.round(parameters.chance_constraint_confidence * 100)}</strong>
+                <span>Chance-constraint confidence level (1 − α)</span>
+                <strong className="tnum">P{Math.round(parameters.chance_constraint_confidence * 100)}</strong>
               </div>
               <input
                 type="range"
@@ -171,8 +168,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>DRO Wasserstein Ambiguity Radius (ε)</span>
-                <strong className="mono">{parameters.dro_wasserstein_radius.toFixed(2)}</strong>
+                <span>DRO Wasserstein ambiguity radius (ε)</span>
+                <strong className="tnum">{parameters.dro_wasserstein_radius.toFixed(2)}</strong>
               </div>
               <input
                 type="range"
@@ -186,8 +183,8 @@ export const MethodologyDrawer: React.FC<Props> = ({
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>MILP Senior Flexibility Band (±%)</span>
-                <strong className="mono">±{Math.round(parameters.senior_flex_band * 100)}%</strong>
+                <span>MILP Senior flexibility band (±%)</span>
+                <strong className="tnum">±{Math.round(parameters.senior_flex_band * 100)}%</strong>
               </div>
               <input
                 type="range"
@@ -201,25 +198,24 @@ export const MethodologyDrawer: React.FC<Props> = ({
           </div>
 
           {/* Academic Equations & Citations */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <h3 style={{ fontSize: 13.5 }}>Equations &amp; Academic Foundations</h3>
+          <div className="sub-region" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <h3 style={{ fontSize: 14 }}>Equations and academic foundations</h3>
             {methodology.map((doc) => (
               <div
                 key={doc.model_id}
                 style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 8,
-                  padding: 12,
+                  borderBottom: '1px solid var(--border-subtle)',
+                  paddingBottom: 14,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 8,
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontSize: 13 }}>{doc.name}</strong>
+                  <strong style={{ fontSize: 13.5 }}>{doc.name}</strong>
                   <span className="badge badge-neutral">{doc.category}</span>
                 </div>
-                <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: 0 }}>{doc.summary}</p>
+                <p style={{ fontSize: 12.5, color: 'var(--ink-secondary)', margin: 0 }}>{doc.summary}</p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {doc.equations.map((eq, i) => (
                     <div key={i} className="formula-box">
@@ -227,7 +223,7 @@ export const MethodologyDrawer: React.FC<Props> = ({
                     </div>
                   ))}
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                   {doc.citations.map((cit, i) => (
                     <div key={i}>• {cit}</div>
                   ))}

@@ -166,14 +166,14 @@ export const CsvImportModal: React.FC<Props> = ({
           overflowY: 'auto',
           WebkitOverflowScrolling: 'touch',
           margin: 'auto',
-          padding: 18,
-          boxShadow: 'var(--shadow-drawer)',
+          padding: 20,
+          boxShadow: 'var(--shadow-overlay)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="panel-header" style={{ marginBottom: 14 }}>
           <div>
-            <h2 className="panel-title">Import People &amp; Customerships (CSV)</h2>
+            <h2 className="panel-title">Import people and customers (CSV)</h2>
             <p className="panel-subtitle">
               Supports comma (<code>,</code>) or European semicolon (<code>;</code>) CSVs exported from Excel
             </p>
@@ -191,7 +191,7 @@ export const CsvImportModal: React.FC<Props> = ({
             className={tab === 'people' ? 'active' : ''}
             onClick={() => { setTab('people'); setErr(null); }}
           >
-            <Users size={14} /> People (Roster)
+            <Users size={14} /> People (roster)
           </button>
           <button
             type="button"
@@ -199,7 +199,7 @@ export const CsvImportModal: React.FC<Props> = ({
             className={tab === 'customerships' ? 'active' : ''}
             onClick={() => { setTab('customerships'); setErr(null); }}
           >
-            <Briefcase size={14} /> Customerships (Accounts)
+            <Briefcase size={14} /> Customers (accounts)
           </button>
         </div>
 
@@ -207,21 +207,20 @@ export const CsvImportModal: React.FC<Props> = ({
 
         {/* Import Options */}
         <div
+          className="sub-region"
           style={{
-            background: 'var(--bg-canvas)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 8,
-            padding: 12,
             marginBottom: 14,
+            paddingBottom: 14,
+            borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             flexDirection: 'column',
             gap: 10,
           }}
         >
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 12.5 }}>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <input type="radio" checked={replace} onChange={() => setReplace(true)} />
-              <strong>Replace</strong> existing {tab === 'people' ? 'people' : 'customerships'}
+              <strong>Replace</strong> existing {tab === 'people' ? 'people' : 'customers'}
             </label>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
               <input type="radio" checked={!replace} onChange={() => setReplace(false)} />
@@ -230,15 +229,15 @@ export const CsvImportModal: React.FC<Props> = ({
           </div>
 
           {tab === 'people' && (
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 12.5, cursor: 'pointer' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, cursor: 'pointer' }}>
               <input type="checkbox" checked={syncPools} onChange={(e) => setSyncPools(e.target.checked)} />
-              Sync Senior &amp; Regular FTE supply pools to match imported people
+              Sync Senior and Regular FTE supply pools to match imported people
             </label>
           )}
         </div>
 
         {/* Column Guide */}
-        <div style={{ fontSize: 12, color: 'var(--ink-secondary)', marginBottom: 14, lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', marginBottom: 16, lineHeight: 1.6 }}>
           <div style={{ marginBottom: 6 }}>
             <span className="badge badge-teal" style={{ marginRight: 6 }}>Only name is mandatory</span>
             All other columns are optional and can be left blank or omitted.
@@ -246,23 +245,23 @@ export const CsvImportModal: React.FC<Props> = ({
           {tab === 'people' ? (
             <>
               <strong>Columns:</strong>{' '}
-              <code className="mono">name*</code>, <code className="mono">role</code> (default <code>regular</code>),{' '}
-              <code className="mono">team</code>, <code className="mono">fte</code> (default <code>{scenario.defaults?.default_member_fte ?? 1.0}</code>),{' '}
-              <code className="mono">max_concurrent_accounts</code> (default <code>{scenario.defaults?.default_max_concurrent_accounts ?? 3}</code>)
+              <code>name*</code>, <code>role</code> (default <code>regular</code>),{' '}
+              <code>team</code>, <code>fte</code> (default <code>{scenario.defaults?.default_member_fte ?? 1.0}</code>),{' '}
+              <code>max_concurrent_accounts</code> (default <code>{scenario.defaults?.default_max_concurrent_accounts ?? 3}</code>)
               <br />
               • <strong>Skills (1–5)</strong>: add columns like <code>AWS, Azure, Google Cloud, Kubernetes</code> (leave blank if N/A) or use <code>skill_weights</code> (e.g. <code>AWS:5;Kubernetes:4</code>)
             </>
           ) : (
             <>
               <strong>Columns:</strong>{' '}
-              <code className="mono">name*</code>, <code className="mono">contract_type</code> (default <code>{scenario.defaults?.default_contract_type ?? 'retainer'}</code>),{' '}
-              <code className="mono">monthly_budget</code> (default <code>{scenario.defaults?.default_monthly_budget ?? 25000}</code>),{' '}
-              <code className="mono">complexity_tier</code> (default <code>{scenario.defaults?.default_complexity_tier ?? 3}</code>),{' '}
-              <code className="mono">senior_bill_rate</code>, <code className="mono">regular_bill_rate</code>
+              <code>name*</code>, <code>contract_type</code> (default <code>{scenario.defaults?.default_contract_type ?? 'retainer'}</code>),{' '}
+              <code>monthly_budget</code> (default <code>{scenario.defaults?.default_monthly_budget ?? 25000}</code>),{' '}
+              <code>complexity_tier</code> (default <code>{scenario.defaults?.default_complexity_tier ?? 3}</code>),{' '}
+              <code>senior_bill_rate</code>, <code>regular_bill_rate</code>
               <br />
-              • <strong>Hybrid / Fixed-Fee:</strong> optional <code className="mono">fixed_fee_revenue</code>, <code className="mono">fixed_fee_hours</code>, <code className="mono">tm_budget</code>, <code className="mono">tm_budget_type</code> (<code>monetary</code>/<code>hours</code>). Leave rates blank to use global pool rates.
+              • <strong>Hybrid / fixed-fee:</strong> optional <code>fixed_fee_revenue</code>, <code>fixed_fee_hours</code>, <code>tm_budget</code>, <code>tm_budget_type</code> (<code>monetary</code>/<code>hours</code>). Leave rates blank to use global pool rates.
               <br />
-              • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>{scenario.defaults?.default_skill_level ?? 3}/5</code>). Import People first to match <code>mandatory_people</code> by name.
+              • Blank skills default to <code>AWS, Azure, Google Cloud, Kubernetes</code> (<code>{scenario.defaults?.default_skill_level ?? 3}/5</code>). Import people first to match <code>mandatory_people</code> by name.
             </>
           )}
         </div>
@@ -280,10 +279,10 @@ export const CsvImportModal: React.FC<Props> = ({
                 )
               }
             >
-              <Download size={13} /> Sample Template
+              <Download size={13} /> Sample template
             </button>
             <button type="button" className="btn btn-sm" onClick={exportCurrentCsv}>
-              <Download size={13} /> Export Current CSV
+              <Download size={13} /> Export current CSV
             </button>
           </div>
 
@@ -293,7 +292,7 @@ export const CsvImportModal: React.FC<Props> = ({
             disabled={busy}
             onClick={() => fileRef.current?.click()}
           >
-            <Upload size={14} /> {busy ? 'Importing…' : `Choose ${tab === 'people' ? 'People' : 'Customerships'} CSV`}
+            <Upload size={14} /> {busy ? 'Importing…' : `Choose ${tab === 'people' ? 'people' : 'customers'} CSV`}
           </button>
           <input
             ref={fileRef}

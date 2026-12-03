@@ -219,7 +219,7 @@ export function App() {
       setDirty(false);
       const list = await api.listScenarios();
       setSummaries(list);
-      showToast(`Saved "${saved.name}"`);
+      showToast(`Saved changes to "${saved.name}"`);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -239,7 +239,7 @@ export function App() {
       setScenario(created);
       setDirty(false);
       setActiveTab('portfolio');
-      showToast(`Created empty scenario "${created.name}" — add accounts or Import CSV`);
+      showToast(`Created blank plan "${created.name}". Add customers or import CSV.`);
     } catch (err: any) {
       setError(err.message);
     }
@@ -253,7 +253,7 @@ export function App() {
       setSummaries(list);
       setScenario(cloned);
       setDirty(false);
-      showToast(`Cloned as "${cloned.name}"`);
+      showToast(`Duplicated as "${cloned.name}"`);
     } catch (err: any) {
       setError(err.message);
     }
@@ -352,12 +352,12 @@ export function App() {
       {/* Clean Top Header */}
       <header className="topbar">
         <div className="brand-group">
-          <div className="brand-mark">
-            <Activity size={19} />
+          <div className="brand-mark" aria-hidden="true">
+            <Activity size={16} />
           </div>
           <div>
             <h1 className="brand-title">Cloud Capacity Modeler</h1>
-            <div className="brand-sub">Senior &amp; Regular Utilization, Balanced Squads &amp; Excel Export</div>
+            <div className="brand-sub">Workforce utilization, team balance, and commercial margin</div>
           </div>
         </div>
 
@@ -367,55 +367,57 @@ export function App() {
             className="scenario-select"
             value={scenario?.id ?? ''}
             onChange={(e) => handleSelectScenario(e.target.value)}
-            aria-label="Select Scenario"
+            aria-label="Select scenario"
           >
             {summaries.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.horizon_months}m · {s.customership_count} accts)
+                {s.name} ({s.horizon_months} mo, {s.customership_count} customers)
               </option>
             ))}
           </select>
 
           <button
             id="btn-new-empty"
-            className="btn btn-dark"
+            className="btn"
             onClick={handleNewEmpty}
-            title="Create a brand-new empty scenario with zero sample accounts or people"
+            title="Start a blank scenario with zero sample customers or people"
           >
-            <FilePlus2 size={14} /> New Empty
+            <FilePlus2 size={14} /> New blank
           </button>
 
-          <button id="btn-clone-scenario" className="btn btn-dark" onClick={handleClone} disabled={!scenario} title="Clone current scenario">
-            <Copy size={14} /> Clone
+          <button id="btn-clone-scenario" className="btn" onClick={handleClone} disabled={!scenario} title="Duplicate current scenario">
+            <Copy size={14} /> Duplicate
           </button>
 
           <button
             id="btn-delete-scenario"
-            className="btn btn-dark-danger"
+            className="btn btn-danger"
             onClick={handleDeleteScenario}
             disabled={!scenario}
-            title="Delete current scenario (including sample/seed scenarios)"
+            title="Delete current scenario"
           >
             <Trash2 size={14} /> Delete
           </button>
 
+          <span className="topbar-divider" aria-hidden="true" />
+
           <button
             id="btn-import-csv"
-            className="btn btn-dark"
+            className="btn"
             onClick={() => openImportModal(activeTab === 'teams' ? 'people' : 'customerships')}
             disabled={!scenario}
-            title="Import People or Customerships from CSV"
+            title="Import people or customers from CSV"
           >
             <Upload size={14} /> Import CSV
           </button>
 
           <button
             id="btn-save-scenario"
-            className={dirty ? 'btn btn-primary' : 'btn btn-dark'}
+            className={dirty ? 'btn btn-primary' : 'btn'}
             onClick={handleSave}
             disabled={saving || !scenario}
           >
-            <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+            <Save size={14} /> {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
           </button>
 
           <button
@@ -423,36 +425,36 @@ export function App() {
             className="btn btn-primary"
             onClick={handleExportExcel}
             disabled={exportingXlsx || !scenario}
-            title="Download live 5-sheet Excel workbook (.xlsx) with formulas"
+            title="Download 5-sheet Excel workbook with live formulas"
           >
             <FileSpreadsheet size={14} /> {exportingXlsx ? 'Exporting…' : 'Export Excel'}
           </button>
         </div>
       </header>
 
-      {/* Streamlined Navigation Ribbon */}
+      {/* Architectural Underline Navigation */}
       <div className="control-ribbon">
-        <nav className="nav-tabs" aria-label="Workspace Views">
+        <nav className="nav-tabs" aria-label="Workspace views">
           <button
             id="tab-overview"
             className={`nav-tab ${activeTab === 'overview' ? 'active' : ''}`}
             onClick={() => setActiveTab('overview')}
           >
-            <BarChart3 size={15} /> Capacity Plan
+            <BarChart3 size={15} /> Capacity plan
           </button>
           <button
             id="tab-portfolio"
             className={`nav-tab ${activeTab === 'portfolio' ? 'active' : ''}`}
             onClick={() => setActiveTab('portfolio')}
           >
-            <Briefcase size={15} /> Accounts &amp; Supply
+            <Briefcase size={15} /> Customers &amp; supply
           </button>
           <button
             id="tab-teams"
             className={`nav-tab ${activeTab === 'teams' ? 'active' : ''}`}
             onClick={() => setActiveTab('teams')}
           >
-            <Users size={15} /> Teams &amp; Roster
+            <Users size={15} /> Teams &amp; people
           </button>
 
           {advancedMode && (
@@ -462,14 +464,14 @@ export function App() {
                 className={`nav-tab ${activeTab === 'research' ? 'active' : ''}`}
                 onClick={() => setActiveTab('research')}
               >
-                <Activity size={15} /> Research Charts
+                <Activity size={15} /> Risk &amp; frontier
               </button>
               <button
                 id="tab-whatif"
                 className={`nav-tab ${activeTab === 'whatif' ? 'active' : ''}`}
                 onClick={() => setActiveTab('whatif')}
               >
-                <Sliders size={15} /> What-If &amp; Headroom
+                <Sliders size={15} /> What-if sizing
               </button>
             </>
           )}
@@ -480,10 +482,10 @@ export function App() {
             id="btn-toggle-advanced"
             className={`btn btn-sm ${advancedMode ? 'btn-primary' : ''}`}
             onClick={() => toggleAdvancedMode(!advancedMode)}
-            title="Show/hide all 6 research models, queueing/MC/DRO/Pareto charts, and What-If simulator"
+            title="Toggle full 6-model comparison, queueing and Monte Carlo charts, and what-if simulator"
           >
             <FlaskConical size={13} />
-            {advancedMode ? 'Advanced OR: On' : 'Advanced OR'}
+            {advancedMode ? 'All 6 models: on' : 'All 6 models'}
           </button>
 
           {advancedMode && scenario && (
@@ -493,7 +495,7 @@ export function App() {
               onClick={() => setDrawerOpen(true)}
             >
               <BookOpen size={13} />
-              Parameters ({scenario.parameters.preset})
+              Model parameters ({scenario.parameters.preset})
             </button>
           )}
         </div>

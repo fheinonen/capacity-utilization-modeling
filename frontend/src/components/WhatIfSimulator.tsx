@@ -79,8 +79,8 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
           <div className="panel-header">
             <div>
               <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <Sliders size={16} color="var(--accent-teal)" />
-                What-If &amp; Inverse Target-Utilization Controls
+                <Sliders size={16} color="var(--accent-primary)" />
+                What-if and inverse target-utilization controls
               </h2>
               <p className="panel-subtitle">
                 Stress-test headcount shifts, target utilization bands, complexity drift, and incoming pipeline accounts
@@ -94,55 +94,55 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div className="slider-field">
               <div className="slider-label">
-                <span>Senior FTE Delta (Current: {scenario.workforce.senior.fte_count})</span>
-                <strong className="mono">{seniorDelta >= 0 ? `+${seniorDelta}` : seniorDelta} FTE</strong>
+                <span>Senior FTE delta (current: {scenario.workforce.senior.fte_count})</span>
+                <strong className="tnum">{seniorDelta >= 0 ? `+${seniorDelta}` : seniorDelta} FTE</strong>
               </div>
               <input type="range" min="-4" max="10" step="0.5" value={seniorDelta} onChange={(e) => setSeniorDelta(Number(e.target.value))} />
             </div>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Regular FTE Delta (Current: {scenario.workforce.regular.fte_count})</span>
-                <strong className="mono">{regularDelta >= 0 ? `+${regularDelta}` : regularDelta} FTE</strong>
+                <span>Regular FTE delta (current: {scenario.workforce.regular.fte_count})</span>
+                <strong className="tnum">{regularDelta >= 0 ? `+${regularDelta}` : regularDelta} FTE</strong>
               </div>
               <input type="range" min="-6" max="16" step="0.5" value={regularDelta} onChange={(e) => setRegularDelta(Number(e.target.value))} />
             </div>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Target Net Billable Utilization</span>
-                <strong className="mono">{Math.round(targetNetUtil * 100)}%</strong>
+                <span>Target net billable utilization</span>
+                <strong className="tnum">{Math.round(targetNetUtil * 100)}%</strong>
               </div>
               <input type="range" min="0.60" max="0.92" step="0.01" value={targetNetUtil} onChange={(e) => setTargetNetUtil(Number(e.target.value))} />
             </div>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Max Effective Cognitive Load Ceiling</span>
-                <strong className="mono">{Math.round(maxEffUtil * 100)}%</strong>
+                <span>Max effective cognitive load ceiling</span>
+                <strong className="tnum">{Math.round(maxEffUtil * 100)}%</strong>
               </div>
               <input type="range" min="0.72" max="1.00" step="0.01" value={maxEffUtil} onChange={(e) => setMaxEffUtil(Number(e.target.value))} />
             </div>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Portfolio Budget Scale</span>
-                <strong className="mono">{budgetScalePct >= 0 ? `+${budgetScalePct}%` : `${budgetScalePct}%`}</strong>
+                <span>Portfolio budget scale</span>
+                <strong className="tnum">{budgetScalePct >= 0 ? `+${budgetScalePct}%` : `${budgetScalePct}%`}</strong>
               </div>
               <input type="range" min="-30" max="60" step="5" value={budgetScalePct} onChange={(e) => setBudgetScalePct(Number(e.target.value))} />
             </div>
 
             <div className="slider-field">
               <div className="slider-label">
-                <span>Portfolio Complexity Drift</span>
-                <strong className="mono">{complexityShift >= 0 ? `+${complexityShift.toFixed(1)}` : complexityShift.toFixed(1)} tiers</strong>
+                <span>Portfolio complexity drift</span>
+                <strong className="tnum">{complexityShift >= 0 ? `+${complexityShift.toFixed(1)}` : complexityShift.toFixed(1)} tiers</strong>
               </div>
               <input type="range" min="-1.5" max="1.5" step="0.1" value={complexityShift} onChange={(e) => setComplexityShift(Number(e.target.value))} />
             </div>
 
             <div className="whatif-hyp-grid">
               <div>
-                <label className="field-label">Hypothetical Accounts</label>
+                <label className="field-label">Hypothetical accounts</label>
                 <NumericInput
                   min={0}
                   max={12}
@@ -152,7 +152,7 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                 />
               </div>
               <div>
-                <label className="field-label">Monthly Budget ({scenario.currency})</label>
+                <label className="field-label">Monthly budget ({scenario.currency})</label>
                 <NumericInput
                   min={1000}
                   value={hypBudget}
@@ -160,13 +160,13 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                 />
               </div>
               <div>
-                <label className="field-label">Account Complexity</label>
+                <label className="field-label">Account complexity</label>
                 <select className="select" value={hypTier} onChange={(e) => setHypTier(Number(e.target.value))}>
-                  <option value={1}>Tier 1 — Low</option>
-                  <option value={2}>Tier 2 — Standard</option>
-                  <option value={3}>Tier 3 — Moderate</option>
-                  <option value={4}>Tier 4 — High</option>
-                  <option value={5}>Tier 5 — Critical</option>
+                  <option value={1}>Tier 1 (Low)</option>
+                  <option value={2}>Tier 2 (Standard)</option>
+                  <option value={3}>Tier 3 (Moderate)</option>
+                  <option value={4}>Tier 4 (High)</option>
+                  <option value={5}>Tier 5 (Critical)</option>
                 </select>
               </div>
             </div>
@@ -177,39 +177,41 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
         <section className="panel" style={{ opacity: loading ? 0.75 : 1 }}>
           <div className="panel-header">
             <div>
-              <h2 className="panel-title">Simulated Capacity &amp; Target-Utilization Hiring Plan</h2>
+              <h2 className="panel-title">Simulated capacity and hiring plan</h2>
               <p className="panel-subtitle">
-                Exact Senior &amp; Regular hiring gaps required to satisfy both Net Billable and Effective Cognitive Load targets
+                Exact Senior and Regular hiring gaps required to meet both net billable and effective cognitive load targets
               </p>
             </div>
           </div>
 
           {result && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div className="two-col">
                 <div className="kpi-card">
-                  <div className="kpi-label">Senior Effective Load</div>
+                  <div className="kpi-label">Senior effective load</div>
                   <div className="kpi-value" style={{ color: utilColor(result.simulated_senior_util.effective_cognitive) }}>
                     {fmtPct(result.simulated_senior_util.effective_cognitive)}
                   </div>
                   <div className="kpi-sub">
-                    Baseline: {fmtPct(result.baseline_senior_util.effective_cognitive)} · Net: {fmtPct(result.simulated_senior_util.net_available)}
+                    <span>Baseline {fmtPct(result.baseline_senior_util.effective_cognitive)}</span>
+                    <span>Net {fmtPct(result.simulated_senior_util.net_available)}</span>
                   </div>
                 </div>
                 <div className="kpi-card">
-                  <div className="kpi-label">Regular Effective Load</div>
+                  <div className="kpi-label">Regular effective load</div>
                   <div className="kpi-value" style={{ color: utilColor(result.simulated_regular_util.effective_cognitive) }}>
                     {fmtPct(result.simulated_regular_util.effective_cognitive)}
                   </div>
                   <div className="kpi-sub">
-                    Baseline: {fmtPct(result.baseline_regular_util.effective_cognitive)} · Net: {fmtPct(result.simulated_regular_util.net_available)}
+                    <span>Baseline {fmtPct(result.baseline_regular_util.effective_cognitive)}</span>
+                    <span>Net {fmtPct(result.simulated_regular_util.net_available)}</span>
                   </div>
                 </div>
               </div>
 
               <div className="two-col">
                 <div className="kpi-card">
-                  <div className="kpi-label">Recommended Senior Hires</div>
+                  <div className="kpi-label">Recommended Senior hires</div>
                   <div
                     className="kpi-value"
                     style={{ color: result.recommended_senior_hires > 0 ? 'var(--accent-red)' : 'var(--accent-green)' }}
@@ -217,10 +219,10 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                     {result.recommended_senior_hires >= 0 ? '+' : ''}
                     {fmtNum(result.recommended_senior_hires, 2)} FTE
                   </div>
-                  <div className="kpi-sub">Optimal Senior Mix: {fmtPct(result.optimal_senior_share)}</div>
+                  <div className="kpi-sub">Optimal Senior mix: {fmtPct(result.optimal_senior_share)}</div>
                 </div>
                 <div className="kpi-card">
-                  <div className="kpi-label">Recommended Regular Hires</div>
+                  <div className="kpi-label">Recommended Regular hires</div>
                   <div
                     className="kpi-value"
                     style={{ color: result.recommended_regular_hires > 0 ? 'var(--accent-amber)' : 'var(--accent-green)' }}
@@ -229,21 +231,23 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                     {fmtNum(result.recommended_regular_hires, 2)} FTE
                   </div>
                   <div className="kpi-sub">
-                    Margin: <strong className="mono">{fmtNum(result.simulated_margin_pct, 1)}%</strong> ·{' '}
+                    <span>
+                      Margin <strong className="tnum">{fmtNum(result.simulated_margin_pct, 1)}%</strong>
+                    </span>
                     <span className={riskBadgeClass(result.simulated_sla_risk)}>
-                      SLA Risk {fmtPct(result.simulated_sla_risk)}
+                      SLA risk {fmtPct(result.simulated_sla_risk)}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Onboarding Headroom Chart */}
-              <div>
-                <h3 style={{ fontSize: 13.5, marginBottom: 4 }}>
-                  Onboarding Headroom (at {fmtCurrency(hypBudget, scenario.currency)}/mo per new customership)
+              <div className="sub-region">
+                <h3 style={{ fontSize: 14, marginBottom: 4 }}>
+                  Onboarding headroom (at {fmtCurrency(hypBudget, scenario.currency)}/mo per new customer)
                 </h3>
-                <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 8px' }}>
-                  Maximum additional customerships absorbable before breaching {Math.round(maxEffUtil * 100)}% effective load
+                <p style={{ fontSize: 12.5, color: 'var(--ink-secondary)', margin: '0 0 10px' }}>
+                  Maximum additional customers absorbable before breaching {Math.round(maxEffUtil * 100)}% effective load
                 </p>
                 <div style={{ width: '100%', height: 195 }}>
                   <ResponsiveContainer>
@@ -254,11 +258,11 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                         limiting: h.limiting_role,
                       }))}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e4e8ee" />
-                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11.5 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e4e9f0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#516071' }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11.5, fill: '#516071' }} />
                       <Tooltip />
-                      <Bar dataKey="accounts" name="Max Additional Accounts" fill="#0F6E6E" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="accounts" name="Max additional accounts" fill="#1B4D7E" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -273,9 +277,9 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
         <section className="panel">
           <div className="panel-header">
             <div>
-              <h3 className="panel-title">Onboarding Capacity Table by Complexity Tier</h3>
+              <h3 className="panel-title">Onboarding capacity by complexity tier</h3>
               <p className="panel-subtitle">
-                Incremental Senior (billable + mentoring) and Regular effective hours per new {fmtCurrency(hypBudget, scenario.currency)}/mo customership
+                Incremental Senior (billable and mentoring) and Regular effective hours per new {fmtCurrency(hypBudget, scenario.currency)}/mo customer
               </p>
             </div>
           </div>
@@ -283,11 +287,11 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Complexity Tier</th>
-                  <th className="num">Senior Eff. Hours / Account</th>
-                  <th className="num">Regular Eff. Hours / Account</th>
-                  <th className="num">Max Additional Accounts</th>
-                  <th>First Bottleneck Role</th>
+                  <th>Complexity tier</th>
+                  <th className="num">Senior eff. hours / account</th>
+                  <th className="num">Regular eff. hours / account</th>
+                  <th className="num">Max additional accounts</th>
+                  <th>First bottleneck role</th>
                 </tr>
               </thead>
               <tbody>
@@ -303,7 +307,7 @@ export const WhatIfSimulator: React.FC<Props> = ({ scenario }) => {
                     </td>
                     <td>
                       <span className={h.limiting_role === 'Senior' ? 'badge badge-teal' : 'badge badge-blue'}>
-                        {h.limiting_role} Pool
+                        {h.limiting_role} pool
                       </span>
                     </td>
                   </tr>

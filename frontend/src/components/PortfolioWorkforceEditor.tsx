@@ -165,14 +165,14 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Scenario Settings &amp; Workforce Capacity Pools</h2>
+            <h2 className="panel-title">Scenario settings and workforce capacity pools</h2>
             <p className="panel-subtitle">
-              Configure Senior and Regular FTE supply, working hours, PTO/admin deductions, utilization targets, and rate cards
+              Configure Senior and Regular FTE supply, working hours, PTO and admin deductions, utilization targets, and rate cards
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ minWidth: 200, flex: '1 1 200px' }}>
-              <span className="field-label">Scenario Name</span>
+              <span className="field-label">Scenario name</span>
               <input
                 className="input"
                 value={scenario.name}
@@ -196,44 +196,36 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               </select>
             </div>
             <div>
-              <span className="field-label">Horizon (Months)</span>
+              <span className="field-label">Horizon (months)</span>
               <select
                 className="select"
-                style={{ width: 140 }}
+                style={{ width: 150 }}
                 value={scenario.horizon_months}
                 onChange={(e) => onChange({ ...scenario, horizon_months: Number(e.target.value) })}
               >
-                <option value={1}>1 mo (Steady-State)</option>
-                <option value={3}>3 months (Quarter)</option>
-                <option value={6}>6 months (Half-Year)</option>
-                <option value={12}>12 months (Annual)</option>
+                <option value={1}>1 mo (steady-state)</option>
+                <option value={3}>3 months (quarter)</option>
+                <option value={6}>6 months (half-year)</option>
+                <option value={12}>12 months (annual)</option>
               </select>
             </div>
           </div>
         </div>
 
-        <div className="two-col">
+        <div className="split-columns" style={{ paddingTop: 14, borderTop: '1px solid var(--border-subtle)' }}>
           {(['senior', 'regular'] as const).map((roleKey) => {
             const pool = scenario.workforce[roleKey];
             const isSenior = roleKey === 'senior';
             const netPct = Math.round((1 - pool.pto_holiday_pct - pool.internal_admin_pct) * 100);
             const availPerFte = Math.round(pool.nominal_hours_per_month * (1 - pool.pto_holiday_pct - pool.internal_admin_pct));
             return (
-              <div
-                key={roleKey}
-                style={{
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 10,
-                  padding: 14,
-                  background: 'var(--bg-canvas)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <h3 style={{ fontSize: 14, color: isSenior ? 'var(--accent-teal)' : 'var(--accent-blue)' }}>
-                    {isSenior ? 'Senior Capacity Pool' : 'Regular Capacity Pool'}
+              <div key={roleKey}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                  <h3 style={{ fontSize: 14.5, color: isSenior ? 'var(--accent-primary)' : 'var(--accent-blue)' }}>
+                    {isSenior ? 'Senior capacity pool' : 'Regular capacity pool'}
                   </h3>
                   <span className={isSenior ? 'badge badge-teal' : 'badge badge-blue'}>
-                    Net Avail: {netPct}% ({availPerFte}h / FTE / mo)
+                    Net avail {netPct}% ({availPerFte}h / FTE / mo)
                   </span>
                 </div>
                 <div className="pool-form-grid">
@@ -256,7 +248,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Bill Rate ({scenario.currency}/h)</label>
+                    <label className="field-label">Bill rate ({scenario.currency}/h)</label>
                     <NumericInput
                       min={1}
                       value={pool.bill_rate}
@@ -264,7 +256,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Cost Rate ({scenario.currency}/h)</label>
+                    <label className="field-label">Cost rate ({scenario.currency}/h)</label>
                     <NumericInput
                       min={1}
                       value={pool.cost_rate}
@@ -272,7 +264,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">PTO / Holiday %</label>
+                    <label className="field-label">PTO / holiday %</label>
                     <NumericInput
                       min={0}
                       max={40}
@@ -282,7 +274,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Internal Admin %</label>
+                    <label className="field-label">Internal admin %</label>
                     <NumericInput
                       min={0}
                       max={40}
@@ -292,7 +284,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Target Util %</label>
+                    <label className="field-label">Target util %</label>
                     <NumericInput
                       min={40}
                       max={98}
@@ -302,7 +294,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Max Cap Util %</label>
+                    <label className="field-label">Max cap util %</label>
                     <NumericInput
                       min={50}
                       max={120}
@@ -318,22 +310,14 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
         </div>
 
         {/* Scenario Defaults Strip */}
-        <div
-          style={{
-            marginTop: 14,
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 10,
-            padding: '12px 14px',
-            background: 'var(--bg-canvas)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        <div className="sub-region" style={{ marginTop: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             <div>
-              <div className="field-label" style={{ marginBottom: 1 }}>
-                Default Values for New Entries &amp; Blank CSV Columns
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-                Applied automatically when clicking Add Account, Add Person, or importing CSVs with blank optional cells
+              <h3 style={{ fontSize: 14, marginBottom: 2 }}>
+                Default values for new entries and blank CSV columns
+              </h3>
+              <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                Applied automatically when adding a customer, adding a person, or importing CSVs with blank optional cells
               </div>
             </div>
             {scenario.roster.length > 0 && (
@@ -343,13 +327,13 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                 onClick={applyMaxAccountsToAll}
                 title="Update max concurrent accounts for all existing people in this scenario"
               >
-                Apply Max Accts ({defs.default_max_concurrent_accounts}) to All People
+                Apply max accounts ({defs.default_max_concurrent_accounts}) to all people
               </button>
             )}
           </div>
           <div className="form-grid">
             <div>
-              <label className="field-label">Max Accounts / Person</label>
+              <label className="field-label">Max accounts / person</label>
               <NumericInput
                 min={1}
                 max={10}
@@ -359,7 +343,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               />
             </div>
             <div>
-              <label className="field-label">Default Person FTE</label>
+              <label className="field-label">Default person FTE</label>
               <NumericInput
                 min={0.2}
                 max={1.0}
@@ -368,7 +352,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               />
             </div>
             <div>
-              <label className="field-label">Default Contract Type</label>
+              <label className="field-label">Default contract type</label>
               <select
                 className="select"
                 value={defs.default_contract_type}
@@ -381,7 +365,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               </select>
             </div>
             <div>
-              <label className="field-label">Default Budget ({scenario.currency}/mo)</label>
+              <label className="field-label">Default budget ({scenario.currency}/mo)</label>
               <NumericInput
                 min={1}
                 value={defs.default_monthly_budget}
@@ -389,7 +373,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               />
             </div>
             <div>
-              <label className="field-label">Default Complexity (1–5)</label>
+              <label className="field-label">Default complexity (1–5)</label>
               <NumericInput
                 min={1}
                 max={5}
@@ -399,7 +383,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               />
             </div>
             <div>
-              <label className="field-label">Default Skill Level (1–5)</label>
+              <label className="field-label">Default skill level (1–5)</label>
               <NumericInput
                 min={1}
                 max={5}
@@ -415,9 +399,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
       <section className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Customerships Portfolio (Hybrid Budgets, Complexity &amp; Mandatory Staff)</h2>
+            <h2 className="panel-title">Customer portfolio</h2>
             <p className="panel-subtitle">
-              Click the chevron on any customership to tune its 4 complexity sub-factors, weighted skill demand, and mandatory selected people
+              Expand any row to edit customer-specific rates, fixed-fee vs. T&amp;M split, complexity sub-factors, skill demand, and mandatory staff
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -427,7 +411,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               </button>
             )}
             <button className="btn btn-primary" onClick={addCustomership}>
-              <Plus size={14} /> Add Customership
+              <Plus size={14} /> Add customer
             </button>
           </div>
         </div>
@@ -438,13 +422,13 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               <tr>
                 <th style={{ width: 28 }}></th>
                 <th>Active</th>
-                <th>Customership</th>
-                <th>Preferred Team</th>
+                <th>Customer</th>
+                <th>Preferred team</th>
                 <th>Contract</th>
-                <th className="num">Monthly Commercials</th>
+                <th className="num">Monthly commercials</th>
                 <th>Complexity (1–5)</th>
                 <th>Timeline</th>
-                <th>Mandatory People</th>
+                <th>Mandatory people</th>
                 <th style={{ width: 42 }}></th>
               </tr>
             </thead>
@@ -452,7 +436,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
               {scenario.customerships.length === 0 && (
                 <tr>
                   <td colSpan={10} style={{ textAlign: 'center', padding: '24px 16px', color: 'var(--ink-muted)' }}>
-                    No customers in this scenario yet. Click <strong>Add Account</strong> or <strong>Import CSV</strong> above to get started.
+                    No customers in this scenario yet. Select <strong>Add customer</strong> or <strong>Import CSV</strong> above to get started.
                   </td>
                 </tr>
               )}
@@ -657,15 +641,13 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
 
                     {isExp && (
                       <tr>
-                        <td colSpan={10} style={{ background: 'var(--bg-canvas)', padding: '14px 18px' }}>
+                        <td colSpan={10} style={{ background: 'var(--bg-canvas)', padding: '16px 18px' }}>
                           {/* Commercial Model & Per-Customer Pricing Strip */}
                           <div
                             style={{
-                              background: 'var(--bg-surface)',
-                              border: '1px solid var(--border-subtle)',
-                              borderRadius: 8,
-                              padding: '12px 14px',
-                              marginBottom: 14,
+                              paddingBottom: 16,
+                              marginBottom: 16,
+                              borderBottom: '1px solid var(--border-subtle)',
                               display: 'flex',
                               flexDirection: 'column',
                               gap: 12,
@@ -674,9 +656,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                               <div>
                                 <div className="field-label" style={{ marginBottom: 2 }}>
-                                  Commercial Terms &amp; Customer-Specific Rate Card
+                                  Commercial terms and customer-specific rate card
                                 </div>
-                                <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                                <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                                   Leave bill rates blank to inherit global pool defaults ({scenario.workforce.senior.bill_rate} / {scenario.workforce.regular.bill_rate} {scenario.currency}/h)
                                 </div>
                               </div>
@@ -686,14 +668,14 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   className="btn btn-sm"
                                   onClick={() => updateCustomership(c.id, { senior_bill_rate: null, regular_bill_rate: null })}
                                 >
-                                  Reset to Global Rates
+                                  Reset to global rates
                                 </button>
                               )}
                             </div>
 
                             <div className="pool-form-grid">
                               <div>
-                                <label className="field-label">Contract Type</label>
+                                <label className="field-label">Contract type</label>
                                 <select
                                   className="select"
                                   value={c.contract_type}
@@ -712,12 +694,12 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   value={c.is_ongoing ? 'ongoing' : 'dated'}
                                   onChange={(e) => updateCustomership(c.id, { is_ongoing: e.target.value === 'ongoing' })}
                                 >
-                                  <option value="ongoing">Ongoing Retainer</option>
-                                  <option value="dated">Dated Engagement</option>
+                                  <option value="ongoing">Ongoing retainer</option>
+                                  <option value="dated">Dated engagement</option>
                                 </select>
                               </div>
                               <div>
-                                <label className="field-label">Senior Rate ({scenario.currency}/h)</label>
+                                <label className="field-label">Senior rate ({scenario.currency}/h)</label>
                                 <OptionalNumericInput
                                   min={1}
                                   placeholder={`Default: ${scenario.workforce.senior.bill_rate}`}
@@ -726,7 +708,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                 />
                               </div>
                               <div>
-                                <label className="field-label">Regular Rate ({scenario.currency}/h)</label>
+                                <label className="field-label">Regular rate ({scenario.currency}/h)</label>
                                 <OptionalNumericInput
                                   min={1}
                                   placeholder={`Default: ${scenario.workforce.regular.bill_rate}`}
@@ -740,7 +722,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                               <div
                                 style={{
                                   borderTop: '1px solid var(--border-subtle)',
-                                  paddingTop: 10,
+                                  paddingTop: 12,
                                   display: 'grid',
                                   gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
                                   gap: 10,
@@ -748,7 +730,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                 }}
                               >
                                 <div>
-                                  <label className="field-label">Fixed Monthly Fee ({scenario.currency}/mo)</label>
+                                  <label className="field-label">Fixed monthly fee ({scenario.currency}/mo)</label>
                                   <NumericInput
                                     min={1}
                                     value={c.fixed_fee_revenue ?? c.monthly_budget}
@@ -758,21 +740,21 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                   />
                                 </div>
                                 <div>
-                                  <label className="field-label">Expected Run / SLA Hours (h/mo)</label>
+                                  <label className="field-label">Expected run / SLA hours (h/mo)</label>
                                   <NumericInput
                                     min={1}
                                     value={c.fixed_fee_hours ?? Math.round((c.fixed_fee_revenue ?? c.monthly_budget) / Math.max(1, 0.4 * effSRate + 0.6 * effRRate))}
                                     onChange={(val) => updateCustomership(c.id, { fixed_fee_hours: val })}
                                   />
                                 </div>
-                                <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)', lineHeight: 1.4 }}>
+                                <div style={{ fontSize: 12, color: 'var(--ink-secondary)', lineHeight: 1.45 }}>
                                   Implied rate:{' '}
-                                  <strong className="mono">
+                                  <strong className="tnum">
                                     {Math.round((c.fixed_fee_revenue ?? c.monthly_budget) / Math.max(1, c.fixed_fee_hours ?? 1))} {scenario.currency}/h
                                   </strong>
                                   <br />
                                   <span style={{ color: 'var(--ink-muted)' }}>
-                                    Revenue stays fixed if effort or rework spikes — extra hours cut margin directly.
+                                    Revenue stays fixed if effort or rework spikes; extra hours reduce margin directly.
                                   </span>
                                 </div>
                               </div>
@@ -780,23 +762,16 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
 
                             {c.contract_type === 'hybrid' && (
                               <div
-                                className="two-col"
-                                style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 10, gap: 12 }}
+                                className="split-columns"
+                                style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}
                               >
-                                <div
-                                  style={{
-                                    background: 'var(--bg-canvas)',
-                                    border: '1px solid var(--border-subtle)',
-                                    borderRadius: 6,
-                                    padding: '10px 12px',
-                                  }}
-                                >
-                                  <div className="field-label" style={{ color: 'var(--accent-teal)', marginBottom: 6 }}>
-                                    1. Fixed-Fee Base (Run / SLA — Protected First)
+                                <div style={{ borderLeft: '2px solid var(--accent-primary)', paddingLeft: 12 }}>
+                                  <div className="field-label" style={{ color: 'var(--accent-primary)', marginBottom: 8 }}>
+                                    Fixed-fee base (Run / SLA, protected first)
                                   </div>
                                   <div className="form-grid">
                                     <div>
-                                      <label className="field-label">Fixed Fee ({scenario.currency}/mo)</label>
+                                      <label className="field-label">Fixed fee ({scenario.currency}/mo)</label>
                                       <NumericInput
                                         min={0}
                                         value={c.fixed_fee_revenue ?? 0}
@@ -804,7 +779,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       />
                                     </div>
                                     <div>
-                                      <label className="field-label">Expected Run Hours (h/mo)</label>
+                                      <label className="field-label">Expected run hours (h/mo)</label>
                                       <NumericInput
                                         min={0}
                                         value={c.fixed_fee_hours ?? 0}
@@ -812,31 +787,24 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       />
                                     </div>
                                   </div>
-                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
+                                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 6 }}>
                                     Implied fixed rate:{' '}
-                                    <strong className="mono">
+                                    <strong className="tnum">
                                       {(c.fixed_fee_hours ?? 0) > 0
                                         ? `${Math.round((c.fixed_fee_revenue ?? 0) / Math.max(1, c.fixed_fee_hours ?? 1))} ${scenario.currency}/h`
                                         : '—'}
-                                    </strong>{' '}
-                                    · Overruns hit margin at €0 extra revenue.
+                                    </strong>
+                                    . Overruns reduce margin at 0 extra revenue.
                                   </div>
                                 </div>
 
-                                <div
-                                  style={{
-                                    background: 'var(--bg-canvas)',
-                                    border: '1px solid var(--border-subtle)',
-                                    borderRadius: 6,
-                                    padding: '10px 12px',
-                                  }}
-                                >
-                                  <div className="field-label" style={{ color: 'var(--accent-blue)', marginBottom: 6 }}>
-                                    2. T&amp;M Variable (Continuous Dev / Change Requests)
+                                <div style={{ borderLeft: '2px solid var(--accent-blue)', paddingLeft: 12 }}>
+                                  <div className="field-label" style={{ color: 'var(--accent-blue)', marginBottom: 8 }}>
+                                    T&amp;M variable (Continuous dev and change requests)
                                   </div>
                                   <div className="form-grid">
                                     <div>
-                                      <label className="field-label">T&amp;M Budget Unit</label>
+                                      <label className="field-label">T&amp;M budget unit</label>
                                       <select
                                         className="select"
                                         value={c.tm_budget_type ?? 'monetary'}
@@ -850,7 +818,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                     </div>
                                     <div>
                                       <label className="field-label">
-                                        T&amp;M Budget ({(c.tm_budget_type ?? 'monetary') === 'hours' ? 'h/mo' : `${scenario.currency}/mo`})
+                                        T&amp;M budget ({(c.tm_budget_type ?? 'monetary') === 'hours' ? 'h/mo' : `${scenario.currency}/mo`})
                                       </label>
                                       <NumericInput
                                         min={0}
@@ -859,8 +827,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       />
                                     </div>
                                   </div>
-                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 6 }}>
-                                    Billed at customer rates (<strong className="mono">{effSRate} / {effRRate} {scenario.currency}/h</strong>) · Flexes under capacity cap.
+                                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 6 }}>
+                                    Billed at customer rates (<strong className="tnum">{effSRate} / {effRRate} {scenario.currency}/h</strong>). Flexes under capacity cap.
                                   </div>
                                 </div>
                               </div>
@@ -871,39 +839,39 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                             {/* Column 1: 4 Complexity Sub-Factors */}
                             <div>
                               <div className="field-label" style={{ marginBottom: 4 }}>
-                                Complexity Sub-Factors (1.0 – 5.0)
+                                Complexity sub-factors (1.0 – 5.0)
                               </div>
-                              <p style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: '0 0 10px', lineHeight: 1.4 }}>
-                                Each score feeds different capacity drivers and rolls up into the 1–5 Tier pill (35% Tech, 25% Scope, 20% Stakeholder, 20% SLA).
+                              <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 10px', lineHeight: 1.45 }}>
+                                Each score feeds different capacity drivers and rolls up into the 1–5 tier (35% tech, 25% scope, 20% stakeholder, 20% SLA).
                               </p>
                               {(
                                 [
                                   [
                                     'technical_difficulty',
-                                    'Technical Difficulty',
+                                    'Technical difficulty',
                                     'Main driver of Senior share (65%), Senior mentoring on Regular hours, and Regular learning/rework drag.',
                                   ],
                                   [
                                     'scope_uncertainty',
-                                    'Scope Uncertainty (σ)',
-                                    'Drives effort volatility in Monte Carlo / DRO buffers, queue variance, plus minor Senior share (15%) & mentoring.',
+                                    'Scope uncertainty (σ)',
+                                    'Drives effort volatility in Monte Carlo and DRO buffers, queue variance, plus minor Senior share (15%) and mentoring.',
                                   ],
                                   [
                                     'stakeholder_overhead',
-                                    'Stakeholder Overhead',
+                                    'Stakeholder overhead',
                                     'Increases Senior account-touch load and Weinberg context-switching overhead across concurrent accounts.',
                                   ],
                                   [
                                     'sla_criticality',
-                                    'SLA Criticality',
-                                    'Raises Senior share (20%) and tightens the sustainable utilization ceiling & SLA breach threshold in Queueing.',
+                                    'SLA criticality',
+                                    'Raises Senior share (20%) and tightens the sustainable utilization ceiling and SLA breach threshold in queueing.',
                                   ],
                                 ] as const
                               ).map(([key, label, hint]) => (
                                 <div key={key} className="slider-field" style={{ marginBottom: 10 }}>
                                   <div className="slider-label">
                                     <span>{label}</span>
-                                    <strong className="mono">{c.complexity_factors[key].toFixed(1)}</strong>
+                                    <strong className="tnum">{c.complexity_factors[key].toFixed(1)}</strong>
                                   </div>
                                   <input
                                     type="range"
@@ -927,7 +895,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       });
                                     }}
                                   />
-                                  <div style={{ fontSize: 11, color: 'var(--ink-muted)', lineHeight: 1.35 }}>
+                                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', lineHeight: 1.4 }}>
                                     {hint}
                                   </div>
                                 </div>
@@ -937,13 +905,13 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                             {/* Column 2: Weighted Skill Demand */}
                             <div>
                               <div className="field-label" style={{ marginBottom: 8 }}>
-                                Required Skill Weights (1 – 5)
+                                Required skill weights (1 – 5)
                               </div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
                                 {Object.entries(c.required_skill_weights).map(([sk, wt]) => (
                                   <div
                                     key={sk}
-                                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}
+                                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}
                                   >
                                     <span style={{ minWidth: 88, fontWeight: 500 }}>{sk}</span>
                                     <input
@@ -951,7 +919,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                       min="1"
                                       max="5"
                                       step="0.5"
-                                      style={{ flex: 1, accentColor: 'var(--accent-teal)' }}
+                                      style={{ flex: 1, accentColor: 'var(--accent-primary)' }}
                                       value={wt}
                                       onChange={(e) => {
                                         const nextW = { ...c.required_skill_weights, [sk]: Number(e.target.value) };
@@ -961,10 +929,10 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                         });
                                       }}
                                     />
-                                    <span className="mono" style={{ width: 32 }}>{wt}/5</span>
+                                    <span className="tnum" style={{ width: 32 }}>{wt}/5</span>
                                     <button
                                       className="btn btn-sm"
-                                      style={{ padding: '2px 5px' }}
+                                      style={{ padding: '2px 6px' }}
                                       onClick={() => {
                                         const nextW = { ...c.required_skill_weights };
                                         delete nextW[sk];
@@ -1016,18 +984,18 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                             <div>
                               <div className="field-label" style={{ marginBottom: 6 }}>
                                 <Lock size={12} style={{ verticalAlign: -2, marginRight: 4 }} />
-                                Mandatory People (Hard MILP Constraint)
+                                Mandatory people (hard MILP constraint)
                               </div>
-                              <p style={{ fontSize: 11.5, color: 'var(--ink-muted)', margin: '0 0 8px' }}>
-                                Select named people who MUST be assigned to {c.name}:
+                              <p style={{ fontSize: 12, color: 'var(--ink-secondary)', margin: '0 0 8px' }}>
+                                Select named people who must be assigned to {c.name}:
                               </p>
                               <div
                                 style={{
-                                  maxHeight: 175,
+                                  maxHeight: 185,
                                   overflowY: 'auto',
                                   border: '1px solid var(--border-subtle)',
-                                  borderRadius: 6,
-                                  background: '#fff',
+                                  borderRadius: 'var(--radius-control)',
+                                  background: 'var(--bg-surface)',
                                   padding: 8,
                                   display: 'flex',
                                   flexDirection: 'column',
@@ -1036,7 +1004,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                               >
                                 {scenario.roster.map((emp) => {
                                   const checked = c.mandatory_member_ids.includes(emp.id);
-                                  const tName = scenario.teams.find((t) => t.id === emp.team_id)?.name ?? 'No Team';
+                                  const tName = scenario.teams.find((t) => t.id === emp.team_id)?.name ?? 'No team';
                                   return (
                                     <label
                                       key={emp.id}
@@ -1044,9 +1012,9 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'space-between',
-                                        fontSize: 12,
+                                        fontSize: 12.5,
                                         cursor: 'pointer',
-                                        padding: '2px 4px',
+                                        padding: '3px 5px',
                                         borderRadius: 4,
                                         background: checked ? 'var(--accent-amber-soft)' : 'transparent',
                                       }}
@@ -1062,7 +1030,7 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
                                           {emp.role === 'senior' ? 'SR' : 'RG'}
                                         </span>
                                       </span>
-                                      <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{tName}</span>
+                                      <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>{tName}</span>
                                     </label>
                                   );
                                 })}

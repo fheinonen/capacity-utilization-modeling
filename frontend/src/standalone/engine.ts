@@ -1382,7 +1382,7 @@ export function runAllModelsLocal(scen: ScenarioConfig): ComparisonResponse {
       : `Healthy Queueing Margin: Peak Senior load (${(queue.peak_senior_effective_util * 100).toFixed(1)}%) stays within the Kingman ceiling (${(sCeil * 100).toFixed(1)}%).`,
   );
   insights.push(
-    `Uncertainty Spread (Peak Senior FTE): Baseline ${det.peak_senior_required_fte.toFixed(2)} FTE · Monte Carlo P${Math.round(scen.parameters.chance_constraint_confidence * 100)} ${mc.peak_senior_required_fte.toFixed(2)} FTE · DRO ${dro.peak_senior_required_fte.toFixed(2)} FTE.`,
+    `Uncertainty spread (peak Senior FTE): baseline ${det.peak_senior_required_fte.toFixed(2)} FTE, Monte Carlo P${Math.round(scen.parameters.chance_constraint_confidence * 100)} ${mc.peak_senior_required_fte.toFixed(2)} FTE, DRO ${dro.peak_senior_required_fte.toFixed(2)} FTE.`,
   );
   const kp = pareto.diagnostics.knee_point;
   if (kp) {
@@ -1770,11 +1770,11 @@ export function balanceTeamsLocal(scen: ScenarioConfig): TeamBalanceResponse {
 // What-If & Onboarding Headroom
 // ---------------------------------------------------------------------------
 const TIER_LABELS: Record<number, string> = {
-  1: 'Tier 1 — Low / Routine',
-  2: 'Tier 2 — Standard',
-  3: 'Tier 3 — Moderate Complex',
-  4: 'Tier 4 — High Complex',
-  5: 'Tier 5 — Mission Critical',
+  1: 'Tier 1 (Low / routine)',
+  2: 'Tier 2 (Standard)',
+  3: 'Tier 3 (Moderate complex)',
+  4: 'Tier 4 (High complex)',
+  5: 'Tier 5 (Mission critical)',
 };
 
 export function runWhatIfLocal(req: WhatIfRequest): WhatIfResponse {

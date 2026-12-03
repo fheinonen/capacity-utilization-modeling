@@ -26,7 +26,7 @@ import { buildExcelWorkbookLocal } from './excelExport';
 import { getMethodologyDocs, getSeedScenarios, presetParameters } from './seedData';
 
 const STORAGE_KEY = 'cloud_capacity_modeler_scenarios_v1';
-const TEAM_PALETTE = ['#0F6E6E', '#2E5A88', '#B86B1A', '#278759', '#9A3F38'];
+const TEAM_PALETTE = ['#1B4D7E', '#2F6690', '#A85C14', '#1E6F50', '#B4342D'];
 
 function loadAll(): ScenarioConfig[] {
   try {

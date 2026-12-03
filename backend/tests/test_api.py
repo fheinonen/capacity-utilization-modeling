@@ -200,4 +200,4 @@ def test_full_api_lifecycle():
         if STATIC_DIR is not None:
             r_root = client.get("/")
             assert r_root.status_code == 200
-            assert "Capacity & Utilization Modeler" in r_root.text
+            assert "Cloud Capacity Modeler" in r_root.text

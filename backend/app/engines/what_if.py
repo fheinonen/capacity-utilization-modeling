@@ -24,11 +24,11 @@ from app.models.domain import (
 )
 
 TIER_LABELS = {
-    1: "Tier 1 — Low / Routine",
-    2: "Tier 2 — Standard",
-    3: "Tier 3 — Moderate Complex",
-    4: "Tier 4 — High Complex",
-    5: "Tier 5 — Mission Critical",
+    1: "Tier 1 (Low / routine)",
+    2: "Tier 2 (Standard)",
+    3: "Tier 3 (Moderate complex)",
+    4: "Tier 4 (High complex)",
+    5: "Tier 5 (Mission critical)",
 }
 
 
