@@ -253,8 +253,8 @@ export const localApi = {
       if (fte > 1) fte /= 100;
       fte = Math.max(0.2, Math.min(1, Math.round(fte * 100) / 100));
       const maxAccts = Math.max(
-        1,
-        Math.min(10, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '', defs.default_max_concurrent_accounts))),
+        0,
+        Math.min(99, Math.round(parseNum(row.max_concurrent_accounts || row.max_accounts || '', defs.default_max_concurrent_accounts))),
       );
       const sw = parseSkillWeights(row.skill_weights || row.skills || '');
       // Wide Skill Matrix columns (any extra numeric 1-5 column becomes a skill!)

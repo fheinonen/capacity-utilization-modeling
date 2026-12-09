@@ -438,8 +438,8 @@ export const PortfolioWorkforceEditor: React.FC<Props> = ({ scenario, onChange, 
             <div>
               <label className="field-label">Max accounts / person</label>
               <NumericInput
-                min={1}
-                max={10}
+                min={0}
+                max={99}
                 integer
                 value={defs.default_max_concurrent_accounts}
                 onChange={(val) => updateDefaults({ default_max_concurrent_accounts: val })}

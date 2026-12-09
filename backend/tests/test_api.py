@@ -169,6 +169,37 @@ def test_full_api_lifecycle():
         assert c0["monthly_budget"] == 33000.0
         assert c0["complexity_tier"] == 4
 
+        # Verify default_max_concurrent_accounts & roster max_concurrent_accounts accept 0..99 and reject out-of-range
+        for valid_max in (0, 25, 99):
+            clone_scen = client.get(f"/api/scenarios/{clone_id}").json()
+            clone_scen["defaults"]["default_max_concurrent_accounts"] = valid_max
+            for m in clone_scen["roster"]:
+                m["max_concurrent_accounts"] = valid_max
+            r_put_max = client.put(f"/api/scenarios/{clone_id}", json=clone_scen)
+            assert r_put_max.status_code == 200
+            assert r_put_max.json()["defaults"]["default_max_concurrent_accounts"] == valid_max
+            assert all(m["max_concurrent_accounts"] == valid_max for m in r_put_max.json()["roster"])
+
+        # Blank CSV column inherits default=99, explicit 0 stays 0, explicit 150 clamps to 99
+        r_range_csv = client.post(
+            f"/api/scenarios/{clone_id}/import/roster-csv?replace=true&sync_pools=false",
+            files={
+                "file": (
+                    "range_p.csv",
+                    b"name,max_concurrent_accounts\nDefault NinetyNine,\nExplicit Zero,0\nExplicit High,150\n",
+                    "text/csv",
+                )
+            },
+        )
+        assert r_range_csv.status_code == 200
+        by_name = {m["name"]: m["max_concurrent_accounts"] for m in r_range_csv.json()["roster"]}
+        assert by_name == {"Default NinetyNine": 99, "Explicit Zero": 0, "Explicit High": 99}
+
+        for invalid_max in (-1, 100):
+            bad_scen = client.get(f"/api/scenarios/{clone_id}").json()
+            bad_scen["defaults"]["default_max_concurrent_accounts"] = invalid_max
+            assert client.put(f"/api/scenarios/{clone_id}", json=bad_scen).status_code == 422
+
         r_del = client.delete(f"/api/scenarios/{clone_id}")
         assert r_del.status_code == 200
 

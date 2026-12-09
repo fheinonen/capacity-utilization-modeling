@@ -456,9 +456,9 @@ async def import_roster_csv(
         fte_val = max(0.2, min(1.0, fte_val))
 
         max_accts = max(
-            1,
+            0,
             min(
-                10,
+                99,
                 int(
                     round(
                         _parse_float(

@@ -235,3 +235,22 @@ def test_hybrid_fixed_fee_and_per_customer_rates():
     assert milp.total_tm_revenue > 0
 
 
+def test_roster_milp_zero_and_high_max_accounts():
+    """Roster MILP handles max_concurrent_accounts=0 (no non-mandatory assignments) and 99 cleanly."""
+    scen_zero = _default_scenario()
+    for c in scen_zero.customerships:
+        c.mandatory_member_ids = []
+    for emp in scen_zero.roster:
+        emp.max_concurrent_accounts = 0
+
+    res_zero = solve_roster_assignment(scen_zero, month=3)
+    assert all(m.assigned_accounts == 0 for m in res_zero.members)
+    assert all(m.max_concurrent_accounts == 0 for m in res_zero.members)
+    assert res_zero.unassigned_hours > 0
+
+    scen_high = _default_scenario()
+    for emp in scen_high.roster:
+        emp.max_concurrent_accounts = 99
+    res_high = solve_roster_assignment(scen_high, month=3)
+    assert all(m.max_concurrent_accounts == 99 for m in res_high.members)
+    assert res_high.mandatory_constraints_met == res_high.mandatory_constraints_total

@@ -282,7 +282,7 @@ class RosterMember(BaseModel):
         default_factory=dict,
         description="Weighted proficiency per skill on a 1.0 - 5.0 scale for balanced team modeling",
     )
-    max_concurrent_accounts: int = Field(default=3, ge=1, le=10)
+    max_concurrent_accounts: int = Field(default=3, ge=0, le=99)
     pto_pct_override: float | None = Field(default=None, ge=0.0, le=0.5)
     active: bool = True
 
@@ -351,7 +351,7 @@ class ModelParameters(BaseModel):
 class ScenarioDefaults(BaseModel):
     """User-configurable default values applied to newly added people/accounts and blank CSV fields."""
 
-    default_max_concurrent_accounts: int = Field(default=3, ge=1, le=10)
+    default_max_concurrent_accounts: int = Field(default=3, ge=0, le=99)
     default_member_fte: float = Field(default=1.0, ge=0.2, le=1.0)
     default_contract_type: ContractType = ContractType.RETAINER
     default_monthly_budget: float = Field(default=25000.0, gt=0)
