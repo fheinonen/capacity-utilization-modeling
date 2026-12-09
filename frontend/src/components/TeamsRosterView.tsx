@@ -527,8 +527,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--ink-secondary)' }}>
               <span>Default max accounts:</span>
               <NumericInput
-                min={1}
-                max={10}
+                min={0}
+                max={99}
                 integer
                 style={{ width: 52, height: 28, padding: '0 6px' }}
                 value={defs.default_max_concurrent_accounts}
@@ -640,8 +640,8 @@ export const TeamsRosterView: React.FC<Props> = ({ scenario, onChange, onToast, 
                       </td>
                       <td style={{ width: 68 }}>
                         <NumericInput
-                          min={1}
-                          max={8}
+                          min={0}
+                          max={99}
                           integer
                           value={emp.max_concurrent_accounts}
                           onChange={(val) => updateMember(emp.id, { max_concurrent_accounts: val })}
